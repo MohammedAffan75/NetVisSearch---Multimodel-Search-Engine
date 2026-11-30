@@ -49,8 +49,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy the pre-built venv from stage 1
 COPY --from=builder /opt/venv /opt/venv
 
-# Make venv binaries visible without activating
-ENV PATH="/opt/venv/bin:$PATH"
+# Make venv binaries visible without activating.
+# MALLOC_*: return large freed buffers to the OS (stops RAM growing on every query).
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    MALLOC_MMAP_THRESHOLD_=131072 \
+    MALLOC_TRIM_THRESHOLD_=131072
 
 WORKDIR /app
 
@@ -69,13 +73,10 @@ RUN useradd -m -u 1001 netvis && chown -R netvis /app
 USER netvis
 
 # Health check — ECS / Docker Compose can use this
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
-# Entrypoint: Uvicorn with reload in dev, 4 workers in prod
-CMD ["sh", "-c", \
-     "if [ \"$APP_ENV\" = 'production' ]; then \
-        uvicorn backend.api:app --host 0.0.0.0 --port ${APP_PORT:-8000} --workers 4; \
-      else \
-        uvicorn backend.api:app --host 0.0.0.0 --port ${APP_PORT:-8000} --reload; \
-      fi"]
+# Entrypoint: ONE worker. Every worker loads its own ~4 GB copy of the models and
+# DuckDB only allows one writer process per database file, so --workers 4 / --reload
+# made uploads fail. Requests still run concurrently in uvicorn's thread pool.
+CMD ["sh", "-c", "uvicorn backend.api:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"]

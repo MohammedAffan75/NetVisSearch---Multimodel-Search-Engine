@@ -14,12 +14,14 @@ NetVisSearch is a 100% local, privacy-first semantic search engine that understa
 - **Interactive Visualization**: Explore your document ecosystem through a high-performance **Three.js** 3D force-directed network.
 - **Local & Private**: All processing happens on your machine. No cloud uploads, no API keys, and zero data leakage.
 - **Automated Pipeline**: Drop a file, and the system automatically handles OCR, Embedding, Entity Extraction, and Graph linking.
+- **Many formats**: images (JPG, PNG, WEBP, BMP, TIFF), PDFs (text or scanned), Word documents (`.docx`) and CSV spreadsheets. Old `.doc` files must be re-saved as `.docx`.
+- **Library**: browse, filter, sort, open and delete everything you've indexed (one at a time or in bulk).
 
 ## 🛠️ Tech Stack
 
 - **Backend**: FastAPI (Python)
-- **Vector Database**: DuckDB with VSS extension (HNSW indexing)
-- **OCR Engine**: EasyOCR & PyMuPDF (fitz)
+- **Vector Database**: DuckDB (`array_cosine_similarity` over 512-d vectors)
+- **OCR Engine**: EasyOCR & PyMuPDF (fitz); Word/CSV parsed with the Python standard library
 - **NLP**: spaCy (Named Entity Recognition)
 - **Embeddings**: Jina-CLIP-v2 (512-dimensional multimodal vectors)
 - **Frontend**: React + Vite + Tailwind CSS
@@ -33,7 +35,6 @@ NetVisSearch is a 100% local, privacy-first semantic search engine that understa
 
 - **Python 3.10+**
 - **Node.js 18+**
-- **DuckDB 1.1.3**
 - **Git**
 
 ### 1. Clone the Repository
@@ -68,12 +69,16 @@ npm install
 
 ### 4. Running the Project
 
+Both servers must be running at the same time (two terminals).
+
 #### Start the Backend
-From the root directory (with venv activated):
+From the project root (with venv activated):
 ```powershell
 python -m backend.api
 ```
-The backend will start at `http://127.0.0.1:8000`.
+The backend starts at `http://127.0.0.1:8000` (check `http://127.0.0.1:8000/health`).
+The first start loads the AI models in the background (~1 minute); uploads/searches made
+during that time simply wait for it.
 
 #### Start the Frontend
 In a new terminal:
@@ -81,7 +86,29 @@ In a new terminal:
 cd frontend
 npm run dev
 ```
-The application will be available at `http://localhost:5173`.
+Open `http://localhost:5173` (landing page) → **Get Started**, or go straight to
+`http://localhost:5173/app.html`.
+
+The frontend talks to the backend through the Vite proxy (`/api` → `http://127.0.0.1:8000`),
+configured by `frontend/.env`:
+```
+VITE_API_URL=/api
+```
+Only change this to a full URL (e.g. `http://<server-ip>:8000`) when the backend runs on a
+different machine — then restart `npm run dev`.
+
+#### Troubleshooting
+| Symptom | Fix |
+|---|---|
+| "Backend is not reachable" banner | Start `python -m backend.api` and keep that terminal open. |
+| Backend killed / very slow on an 8 GB laptop | Set `EMBEDDING_DTYPE=bfloat16` in `.env` (halves model RAM). |
+| `numpy.dtype size changed` on start | `pip install "numpy<2.0"` (spaCy 3.7 needs NumPy 1.x). |
+| "legacy HNSW index" warning | Connect to the internet once and restart the backend (it drops the old index automatically). |
+
+#### Bulk-ingest a folder (optional)
+```powershell
+python -m backend.ingest path\to\folder
+```
 
 ---
 
@@ -90,8 +117,11 @@ The application will be available at `http://localhost:5173`.
 If you have Docker installed, you can start the entire stack with one command:
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
+Then open `http://localhost`. The database and uploads live in `./data`, models in `./model_cache`
+(run `python download_models.py` once beforehand to avoid downloading inside the container).
+The backend container needs ~5 GB RAM (or set `EMBEDDING_DTYPE=bfloat16`).
 
 ---
 
@@ -104,9 +134,10 @@ NetVisSearch/
 │   ├── ingest.py       # Ingestion Pipeline (OCR -> Embed -> Graph)
 │   ├── search.py       # Semantic Search Logic
 │   ├── db.py           # DuckDB Vector Storage
+│   ├── textdocs.py     # Word (.docx) and CSV text extraction
 │   └── graph.py        # Entity Extraction & NetworkX Logic
 ├── frontend/           # React + Vite Application
-│   ├── src/            # Components (GraphView, etc.)
+│   ├── src/            # App, GraphView, components/ (Library, DocumentModal, …)
 │   ├── index.html      # Landing Page
 │   └── app.html        # Main Application Dashboard
 ├── data/               # Local storage for uploads
@@ -119,7 +150,3 @@ NetVisSearch was built with the belief that your personal data shouldn't be the 
 - No telemetry.
 - No external API calls for processing.
 - All AI models run locally on your CPU/GPU.
-
-## 📄 License
-
-MIT License - Copyright (c) 2024

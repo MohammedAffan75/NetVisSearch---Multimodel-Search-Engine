@@ -1,46 +1,61 @@
-import numpy as np
-from PIL import Image
-from backend import config
+import io
 import os
+import threading
+
+import numpy as np
+from PIL import Image, ImageOps
+
+from backend import config
 
 # Lazy model loading singletons
 _model = None
 _processor = None
+_lock = threading.RLock()   # guards lazy init and inference across request threads
+
 
 def _load():
     """
     Lazy load the Jina-CLIP-v2 model and processor once.
     """
-    import torch
-    from transformers import AutoModel, AutoProcessor
-    
     global _model, _processor
     if _model is None:
-        print(f"[embed] Loading {config.EMBEDDING_MODEL}...")
-        _processor = AutoProcessor.from_pretrained(
-            config.EMBEDDING_MODEL, 
-            trust_remote_code=True, 
-            cache_dir=str(config.HF_CACHE_DIR)
-        )
-        _model = AutoModel.from_pretrained(
-            config.EMBEDDING_MODEL, 
-            trust_remote_code=True, 
-            cache_dir=str(config.HF_CACHE_DIR)
-        )
-        _model.eval()
-        print("[embed] Model ready.")
+        with _lock:
+            if _model is None:
+                import torch
+                from transformers import AutoModel, AutoProcessor
+
+                torch.set_grad_enabled(False)
+                print(f"[embed] Loading {config.EMBEDDING_MODEL} (first use can take a minute)...")
+                processor = AutoProcessor.from_pretrained(
+                    config.EMBEDDING_MODEL,
+                    trust_remote_code=True,
+                    cache_dir=str(config.HF_CACHE_DIR),
+                )
+                dtype = {"bfloat16": torch.bfloat16, "bf16": torch.bfloat16,
+                         "float16": torch.float16, "fp16": torch.float16}.get(config.EMBEDDING_DTYPE, torch.float32)
+                model = AutoModel.from_pretrained(
+                    config.EMBEDDING_MODEL,
+                    trust_remote_code=True,
+                    cache_dir=str(config.HF_CACHE_DIR),
+                    torch_dtype=dtype,
+                )
+                model.eval()
+                _processor = processor
+                _model = model
+                print("[embed] Model ready.")
     return _model, _processor
 
-def _normalise(vec: np.ndarray) -> list[float]:
+
+def _normalise(vec) -> list[float]:
     """
-    Apply L2-normalisation to the vector. 
-    Slices to config.EMBEDDING_DIM first (supports Matryoshka embeddings).
+    Slice to config.EMBEDDING_DIM (Matryoshka embeddings) and L2-normalise.
     """
-    # Slice to the configured dimension (e.g., 512)
-    vec = vec[:config.EMBEDDING_DIM]
+    vec = np.asarray(vec, dtype=np.float32).reshape(-1)[:config.EMBEDDING_DIM]
+    vec = np.nan_to_num(vec)
     norm = np.linalg.norm(vec)
     # Epsilon prevents division by zero
-    return (vec / (norm + 1e-9)).tolist()
+    return (vec / (norm + 1e-9)).astype(float).tolist()
+
 
 def embed_text(text: str) -> list[float]:
     """
@@ -48,58 +63,86 @@ def embed_text(text: str) -> list[float]:
     """
     if not text or not text.strip():
         return [0.0] * config.EMBEDDING_DIM
-    
-    model, processor = _load()
+
     import torch
-    inputs = processor(
-        text=[text], 
-        return_tensors="pt", 
-        padding=True, 
-        truncation=True, 
-        max_length=512
-    )
-    
-    with torch.no_grad():
-        # Jina-CLIP-v2 requires explicit feature extraction
+    model, processor = _load()
+    with _lock, torch.no_grad():
+        # Tokenizer is not thread-safe ("Already borrowed"), so keep it under the lock
+        inputs = processor(
+            text=[text],
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=512,
+        )
         outputs = model.get_text_features(
             input_ids=inputs['input_ids'],
-            attention_mask=inputs['attention_mask']
+            attention_mask=inputs.get('attention_mask'),
         )
-    
-    return _normalise(outputs[0].cpu().numpy())
+
+    return _normalise(outputs[0].float().cpu().numpy())
+
+
+def embed_long_text(text: str, chunk_chars: int = 1500, max_chunks: int = 6) -> list[float]:
+    """
+    Embed a long text document (Word / CSV). The model only reads ~512 tokens at a
+    time, so embed up to `max_chunks` evenly spread chunks and average them.
+    """
+    text = (text or "").strip()
+    if len(text) <= chunk_chars:
+        return embed_text(text)
+    chunks = [text[i:i + chunk_chars] for i in range(0, len(text), chunk_chars)]
+    if len(chunks) > max_chunks:
+        step = len(chunks) / max_chunks
+        chunks = [chunks[int(i * step)] for i in range(max_chunks)]
+    vecs = np.array([embed_text(c) for c in chunks if c.strip()])
+    return _normalise(vecs.mean(axis=0))
+
+
+def load_image(image_path: str) -> Image.Image:
+    """
+    Load an image file (or the first page of a PDF) as an RGB PIL image.
+    """
+    ext = os.path.splitext(image_path)[1].lower()
+    if ext == ".pdf":
+        import fitz  # PyMuPDF
+        doc = fitz.open(image_path)
+        try:
+            if len(doc) == 0:
+                raise ValueError("PDF has no pages")
+            pix = doc[0].get_pixmap(dpi=150)  # moderate DPI for speed
+            img = Image.open(io.BytesIO(pix.tobytes("png")))
+            img.load()
+        finally:
+            doc.close()
+    else:
+        img = Image.open(image_path)
+        img = ImageOps.exif_transpose(img)
+        img.load()
+
+    # Flatten transparency onto white instead of black
+    if img.mode in ("RGBA", "LA", "P"):
+        img = img.convert("RGBA")
+        bg = Image.new("RGB", img.size, (255, 255, 255))
+        bg.paste(img, mask=img.split()[-1])
+        return bg
+    return img.convert("RGB")
+
 
 def embed_image(image_path: str) -> list[float]:
     """
     Generate a normalised embedding for an image file or PDF first page.
     """
-    import fitz  # PyMuPDF
-    import io
     import torch
 
     model, processor = _load()
-    
-    ext = os.path.splitext(image_path)[1].lower()
-    
-    if ext == ".pdf":
-        # For PDFs, render the first page as an image
-        doc = fitz.open(image_path)
-        page = doc[0]
-        pix = page.get_pixmap(dpi=150) # Moderate DPI for speed
-        img_bytes = pix.tobytes("png")
-        img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
-        doc.close()
-    else:
-        # Standard image file
-        img = Image.open(image_path).convert("RGB")
-        
-    inputs = processor(images=[img], return_tensors="pt")
-    
-    with torch.no_grad():
-        outputs = model.get_image_features(
-            pixel_values=inputs['pixel_values']
-        )
-    
-    return _normalise(outputs[0].cpu().numpy())
+    img = load_image(image_path)
+    with _lock, torch.no_grad():
+        inputs = processor(images=[img], return_tensors="pt")
+        outputs = model.get_image_features(pixel_values=inputs['pixel_values'].to(model.dtype))
+
+    return _normalise(outputs[0].float().cpu().numpy())
+
 
 def embed_multimodal(image_path: str, text: str) -> list[float]:
     """
@@ -109,28 +152,16 @@ def embed_multimodal(image_path: str, text: str) -> list[float]:
     img_emb = np.array(embed_image(image_path))
     if text and text.strip():
         txt_emb = np.array(embed_text(text))
-        # Average the two embeddings
         combined = (img_emb + txt_emb) / 2.0
         return _normalise(combined)
     return img_emb.tolist()
 
+
 if __name__ == "__main__":
-    # 1. Test text embedding
     t1 = "A photo of a dog"
     e1 = embed_text(t1)
     print(f"Text dim: {len(e1)}, First 5: {e1[:5]}")
-    
-    # 2. Test image embedding
-    test_img = "data/samples/test.png"
-    if os.path.exists(test_img):
-        ei = embed_image(test_img)
-        print(f"Image dim: {len(ei)}, First 5: {ei[:5]}")
-    else:
-        print(f"Skipping image test: {test_img} not found.")
-    
-    # 3. Cosine similarity test
+
     t2 = "A picture of a puppy"
     e2 = embed_text(t2)
-    # Cosine similarity for normalised vectors is just the dot product
-    sim = np.dot(e1, e2)
-    print(f"Similarity ('dog' vs 'puppy'): {sim:.4f}")
+    print(f"Similarity ('dog' vs 'puppy'): {np.dot(e1, e2):.4f}")

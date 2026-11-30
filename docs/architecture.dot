@@ -1,0 +1,91 @@
+digraph NetVisSearch {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=22, labelloc=t, label=<<B>NetVisSearch — System Architecture</B><BR/><FONT POINT-SIZE="13" COLOR="#475569">Multimodal semantic search with a knowledge graph · per-user, JWT-secured · local-first</FONT><BR/> >,
+         nodesep=0.35, ranksep=0.55, pad=0.4, bgcolor="white", newrank=true, compound=true, splines=spline];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#94a3b8", fillcolor="white", margin="0.18,0.08"];
+  edge  [fontname="Helvetica", fontsize=9, color="#475569", fontcolor="#334155", arrowsize=0.7];
+
+  user [label="User\n(browser)", shape=oval, fillcolor="#f1f5f9"];
+
+  subgraph cluster_ext {
+    label=<<B>External services</B>>; style="rounded,dashed"; color="#94a3b8"; fontsize=12;
+    gis   [label="Google Identity Services\nOAuth 2.0 access token", fillcolor="#fef3c7"];
+    gpick [label="Google Photos Picker API\nuser-selected photos only", fillcolor="#fef3c7"];
+    web   [label="Public web\n(http/https file links)", fillcolor="#fef3c7"];
+  }
+
+  subgraph cluster_fe {
+    label=<<B>Presentation tier</B> — React 19 SPA · Vite 8 · Tailwind v4 (light / dark)>; style="rounded,filled"; fillcolor="#f0fdfa"; color="#0d9488"; fontsize=12;
+    landing [label="Landing page\nindex.html"];
+    authui  [label="AuthScreen\nsign in / sign up"];
+    search  [label="SearchBar + Results\ntype filters, highlights"];
+    lib     [label="Library drawer\nview · bulk delete"];
+    viewer  [label="Document viewer\npreview · entities · links"];
+    graph3d [label="3D Knowledge Graph\n3d-force-graph · three.js"];
+    importui[label="Import\nupload · URL · Google Photos"];
+    apijs   [label="api.js (Axios)\nJWT in Authorization header\n?token= for <img>/file links\n401 → sign out", fillcolor="#ccfbf1"];
+    { rank=same; authui; search; lib; viewer; graph3d; importui; }
+    {authui search lib viewer graph3d importui} -> apijs [color="#0d9488", arrowhead=none, style=dashed];
+  }
+
+  proxy [label="Vite dev proxy  /api → 127.0.0.1:8000", shape=cds, fillcolor="#e2e8f0"];
+
+  subgraph cluster_api {
+    label=<<B>Application tier</B> — FastAPI · Uvicorn (sync endpoints on thread pool)>; style="rounded,filled"; fillcolor="#eff6ff"; color="#2563eb"; fontsize=12;
+    sec [label=<<B>Security layer</B> (auth.py)<BR/>JWT HS256 · 12 h expiry · scrypt hashing (users table)<BR/>login rate limit 10 / 5 min / IP · CurrentUser dependency>, fillcolor="#dbeafe", color="#2563eb"];
+    ep_auth [label="/auth/signup · /auth/login · /auth/me"];
+    ep_in   [label="/upload · /import-url\n/google-photos/{session,poll,import}"];
+    ep_q    [label="/search · /graph · /stats"];
+    ep_doc  [label="/documents · /document/{id}\n/document/{id}/file · /thumbnail/{id}"];
+    { rank=same; ep_auth -> ep_doc -> ep_q -> ep_in [style=invis]; }
+    sec -> {ep_auth ep_in ep_q ep_doc} [color="#2563eb"];
+  }
+
+  subgraph cluster_svc {
+    label=<<B>Service tier</B> — Python modules>; style="rounded,filled"; fillcolor="#faf5ff"; color="#7c3aed"; fontsize=12;
+    gph    [label="gphotos.py\nPicker session · download ≤2048 px\n(HEIC → JPEG)"];
+    store  [label="storage.py\nper-user folders · safe names\nfile serving · thumbnails"];
+    subgraph cluster_ing {
+      label=<<B>ingest.py</B> — ingestion pipeline>; style="rounded"; color="#a78bfa"; fontsize=11;
+      dedup [label="1 · SHA-256\nduplicate check"];
+      ocr   [label="2 · Text extraction\nEasyOCR · PyMuPDF\ntextdocs (CSV, .docx)"];
+      emb   [label="3 · Embedding\nJina-CLIP-v2 → 512-d\n(image + text)"];
+      ner   [label="4 · Entities\nspaCy NER"];
+      { rank=same; dedup -> ocr -> emb -> ner; }
+    }
+    { rank=same; store -> srch -> kg -> gph [style=invis]; }
+    srch [label="search.py\nquery embedding · cosine similarity\nuser-scoped · type filter"];
+    kg   [label="graph.py (NetworkX)\nentity edges (shared person/place/date)\n+ similarity edges (top-2 ≥ 0.4)"];
+  }
+
+  subgraph cluster_data {
+    label=<<B>Data tier</B> — local disk>; style="rounded,filled"; fillcolor="#fff7ed"; color="#d97706"; fontsize=12;
+    duck [label=<<B>DuckDB</B> (netvis.duckdb)<BR/><FONT POINT-SIZE="10">users (id, email, password_hash)<BR/>documents (…, user_id, embedding FLOAT[512], content_hash)<BR/>entities (doc_id, text, label) · doc_edges (source, target, entity)</FONT>>, shape=cylinder, fillcolor="#ffedd5", color="#d97706"];
+    files [label="File store\ndata/uploads/<user_id>/", shape=folder, fillcolor="#ffedd5", color="#d97706"];
+    thumbs [label="Thumbnail cache\n(JPEG previews)", shape=folder, fillcolor="#ffedd5", color="#d97706"];
+    models [label="Model cache\nJina-CLIP-v2 · EasyOCR · spaCy", shape=folder, fillcolor="#ffedd5", color="#d97706"];
+    { rank=same; files -> thumbs -> duck -> models [style=invis]; }
+  }
+
+  user -> landing [label="opens"];
+  user -> authui;
+  landing -> authui [style=dotted, arrowhead=none];
+  importui -> gis [label="OAuth popup", style=dashed, color="#b45309"];
+  apijs -> proxy [label="HTTPS / JSON + Bearer JWT", penwidth=1.6];
+  proxy -> sec [penwidth=1.6, lhead=cluster_api];
+
+  ep_in -> gph [label="Google token"];
+  ep_in -> store [constraint=false];
+  ep_in -> web [label="download", style=dashed, color="#b45309"];
+  gph -> gpick [label="REST", style=dashed, color="#b45309"];
+  ep_in -> dedup;
+  ep_q -> srch;
+  ep_q -> kg;
+  ep_doc -> srch [label="owner check"];
+  store -> files;
+  ner -> duck [label="INSERT doc + entities + edges\n(1 transaction)"];
+  emb -> models [style=dotted];
+  srch -> duck [label="array_cosine_similarity\nWHERE user_id = ?"];
+  kg -> duck [label="docs, edges,\nembeddings"];
+  ep_doc -> store [label="FileResponse"];
+  store -> thumbs;
+}

@@ -1,0 +1,16 @@
+# Keep host-specific / heavy folders out of the Docker build context.
+# (Copying a Windows node_modules into the Linux image broke `npm run build`.)
+**/node_modules
+**/dist
+venv
+.venv
+**/__pycache__
+model_cache
+data
+*.duckdb
+*.duckdb.wal
+*.db
+*.log
+.git
+.env
+frontend/.env

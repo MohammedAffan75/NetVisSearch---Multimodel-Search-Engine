@@ -3,14 +3,30 @@ __pycache__/
 *.pyc
 *.pyo
 venv/
+.venv/
+*.egg-info/
+
+# Secrets — never commit
 .env
+.env.*
+!.env.example
+.jwt_secret
 
 # Data
-netvis.duckdb
+*.duckdb
+*.duckdb.wal
+*.db
 data/uploads/
+data/thumbs/
 model_cache/
+*.log
 
 # Build
 node_modules/
 dist/
 .DS_Store
+
+# Editors / local scratch
+.vscode/
+.idea/
+Claude outputs/

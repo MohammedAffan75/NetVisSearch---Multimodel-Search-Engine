@@ -4,1387 +4,1335 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
+    <meta name="description" content="NetVisSearch — search your images, PDFs, Word documents and spreadsheets by meaning, and see how they connect. 100% local.">
     <title>NetVisSearch | Local Semantic Search & 3D Network</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&family=JetBrains+Mono:wght@400..700&family=Syne:wght@600..800&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Syne:wght@400..800&display=swap');
-
         :root {
-            --bg-deep: #f8fafc;
-            --bg-mid: #f1f5f9;
-            --bg-surface: #ffffff;
+            --paper: #f8fafc;
+            --paper-2: #f1f5f9;
+            --white: #ffffff;
+            --ink: #0f172a;
+            --ink-soft: #334155;
+            --mute: #64748b;
+            --faint: #94a3b8;
+            --line: #e2e8f0;
+            --night: #0b1220;
+            --night-2: #111a2e;
             --teal: #0d9488;
-            --teal-dim: #14b8a6;
-            --blue: #2563eb;
-            --white: #0f172a;
-            --muted: #64748b;
-            --border: #e2e8f0;
-            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            --teal-bright: #2dd4bf;
+            --t-image: #0d9488;
+            --t-pdf: #e11d48;
+            --t-docx: #2563eb;
+            --t-csv: #d97706;
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+            --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+            --nav-h: 72px;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            scroll-behavior: smooth;
-        }
-
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 12px); }
+        html, body { overflow-x: clip; }
         body {
-            background-color: var(--bg-deep);
-            color: var(--white);
-            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: 'DM Sans', system-ui, sans-serif;
             line-height: 1.6;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
+        img, svg { display: block; }
+        a { color: inherit; }
+        ::selection { background: rgb(45 212 191 / .3); }
 
-        h1,
-        h2,
-        h3,
-        .display-font {
+        .display {
             font-family: 'Syne', sans-serif;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
+            line-height: .95;
         }
-
-        .mono {
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .eyebrow {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85em;
+            font-size: 11px;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--teal);
+        }
+        .wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
+        .dot-field {
+            background-image: radial-gradient(circle at 1px 1px, rgb(15 23 42 / .07) 1px, transparent 0);
+            background-size: 22px 22px;
         }
 
-        /* --- NAVIGATION --- */
+        /* ── Scroll progress + nav ─────────────────────────────────────── */
+        #progress {
+            position: fixed; top: 0; left: 0; height: 2px; width: 100%;
+            transform-origin: 0 50%; transform: scaleX(0);
+            background: linear-gradient(90deg, var(--teal), var(--teal-bright));
+            z-index: 1001; pointer-events: none;
+        }
         nav {
-            position: fixed;
-            top: 0;
-            width: 100%;
-            padding: 1.5rem 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 1000;
-            transition: var(--transition);
+            position: fixed; inset: 0 0 auto 0; height: var(--nav-h);
+            display: flex; align-items: center; z-index: 1000;
+            transition: transform .5s var(--ease), background .4s, border-color .4s, height .4s var(--ease);
             border-bottom: 1px solid transparent;
         }
-
         nav.scrolled {
-            background: rgba(248, 250, 252, 0.85);
-            backdrop-filter: blur(12px);
-            padding: 1rem 5%;
-            border-bottom: 1px solid var(--border);
+            background: rgb(248 250 252 / .78);
+            backdrop-filter: blur(14px) saturate(1.4);
+            -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            border-bottom-color: var(--line);
+            height: 62px;
         }
-
+        nav.hidden { transform: translateY(-100%); }
+        nav .wrap { display: flex; align-items: center; gap: 2rem; }
         .logo {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            font-size: 1.25rem;
-            color: var(--teal);
-            font-family: 'Syne', sans-serif;
-            font-weight: 700;
-            text-decoration: none;
+            display: flex; align-items: center; gap: .65rem; text-decoration: none;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; color: var(--teal);
         }
-
         .logo-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--teal);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--teal);
-            animation: pulse-glow 2s infinite;
+            width: 8px; height: 8px; border-radius: 50%; background: var(--teal);
+            box-shadow: 0 0 12px var(--teal); animation: pulse-dot 2s infinite;
         }
-
-        @keyframes pulse-glow {
-
-            0%,
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.5;
-                transform: scale(1.3);
-            }
+        .nav-links { display: flex; gap: .4rem; margin-left: auto; align-items: center; }
+        .nav-links a.link {
+            position: relative; padding: .45rem .8rem; border-radius: 99px;
+            color: var(--mute); text-decoration: none; font-size: .9rem; font-weight: 500;
+            transition: color .3s, background .3s;
         }
-
-        .nav-links {
-            display: flex;
-            gap: 2.5rem;
-            align-items: center;
+        .nav-links a.link:hover { color: var(--ink); background: rgb(15 23 42 / .04); }
+        .nav-links a.link.active { color: var(--ink); }
+        .nav-links a.link.active::after {
+            content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px;
+            border-radius: 50%; background: var(--teal); transform: translateX(-50%);
         }
-
-        .nav-links a {
-            color: var(--muted);
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: var(--transition);
+        .btn-nav {
+            margin-left: .6rem; padding: .55rem 1.1rem; border-radius: 12px;
+            background: var(--ink); color: #fff !important; text-decoration: none;
+            font-size: .88rem; font-weight: 600; transition: background .3s, transform .3s var(--ease);
         }
+        .btn-nav:hover { background: var(--teal); }
 
-        .nav-links a:hover {
-            color: var(--teal);
+        /* ── Buttons ───────────────────────────────────────────────────── */
+        .btn {
+            display: inline-flex; align-items: center; gap: .6rem;
+            height: 54px; padding: 0 1.6rem; border-radius: 16px;
+            font-weight: 600; font-size: 1rem; text-decoration: none; cursor: pointer;
+            transition: background .35s, color .35s, box-shadow .35s, border-color .35s;
+            will-change: transform;
         }
-
-        .btn-gh {
-            padding: 0.5rem 1.25rem;
-            border: 1px solid var(--teal);
-            border-radius: 99px;
-            color: var(--teal);
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 600;
-            transition: var(--transition);
-        }
-
-        .btn-gh:hover {
-            background: rgba(15, 244, 192, 0.1);
-            box-shadow: 0 0 20px rgba(15, 244, 192, 0.2);
-        }
-
-        /* --- HERO SECTION --- */
-        #hero {
-            position: relative;
-            height: 100vh;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 0 5%;
-            overflow: hidden;
-        }
-
-        #hero-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 2;
-            max-width: 800px;
-        }
-
-        .badge {
-            display: inline-flex;
-            padding: 0.4rem 1rem;
-            border: 1px solid var(--teal);
-            border-radius: 99px;
-            color: var(--teal);
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 2rem;
-            background: rgba(13, 148, 136, 0.05);
-            opacity: 0;
-            transform: translateY(20px);
-            animation: fade-up 0.8s forwards 0.3s;
-        }
-
-        h1 {
-            font-size: clamp(2.5rem, 6vw, 5rem);
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-            opacity: 0;
-            transform: translateY(30px);
-            animation: fade-up 1s forwards 0.5s;
-        }
-
-        h1 span.typewriter {
-            color: var(--teal);
-            width: 5.5em;
-            text-align: left;
-            display: inline-block;
-            border-right: 2px solid var(--teal);
-            padding-right: 5px;
-            animation: blink 0.7s infinite;
-            vertical-align: bottom;
-        }
-
-        @keyframes blink {
-
-            0%,
-            100% {
-                border-color: transparent;
-            }
-
-            50% {
-                border-color: var(--teal);
-            }
-        }
-
-        .hero-subtitle {
-            color: var(--muted);
-            font-size: 1.15rem;
-            max-width: 540px;
-            margin: 0 auto 3rem;
-            opacity: 0;
-            animation: fade-in 1s forwards 0.8s;
-        }
-
-        .hero-ctas {
-            display: flex;
-            gap: 1.5rem;
-            justify-content: center;
-            opacity: 0;
-            animation: fade-up 1s forwards 1s;
-        }
-
         .btn-primary {
-            background: var(--teal);
-            color: var(--bg-deep);
-            padding: 1rem 2rem;
-            border-radius: 12px;
-            text-decoration: none;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: var(--transition);
+            background: var(--ink); color: #fff;
+            box-shadow: 0 18px 40px -18px rgb(15 23 42 / .6);
         }
+        .btn-primary:hover { background: var(--teal); box-shadow: 0 18px 40px -16px rgb(13 148 136 / .7); }
+        .btn-primary svg { transition: transform .4s var(--ease); }
+        .btn-primary:hover svg { transform: translateX(4px); }
+        .btn-ghost { border: 1px solid var(--line); background: rgb(255 255 255 / .7); color: var(--ink-soft); backdrop-filter: blur(6px); }
+        .btn-ghost:hover { border-color: rgb(15 23 42 / .25); color: var(--ink); }
 
-        .btn-primary:hover {
-            transform: scale(1.05);
-            box-shadow: 0 0 30px rgba(13, 148, 136, 0.3);
-        }
-
-        .btn-secondary {
-            border: 1px solid var(--border);
-            color: var(--white);
-            padding: 1rem 2rem;
-            border-radius: 12px;
-            text-decoration: none;
-            font-weight: 700;
-            transition: var(--transition);
-        }
-
-        .btn-secondary:hover {
-            background: rgba(0, 0, 0, 0.05);
-            border-color: var(--muted);
-        }
-
-        .scroll-hint {
-            position: absolute;
-            bottom: 3rem;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 0.7rem;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: 0.2em;
-            animation: pulse-opacity 2s infinite;
-            z-index: 2;
-        }
-
-        @keyframes pulse-opacity {
-
-            0%,
-            100% {
-                opacity: 0.3;
-            }
-
-            50% {
-                opacity: 1;
-            }
-        }
-
-        @keyframes fade-up {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes fade-in {
-            to {
-                opacity: 1;
-            }
-        }
-
-        /* --- HOW IT WORKS --- */
-        section {
-            padding: clamp(3rem, 8vw, 8rem) 5%;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .section-header {
-            text-align: center;
-            margin-bottom: clamp(2.5rem, 5vw, 5rem);
-        }
-
-        .section-header h2 {
-            font-size: clamp(1.8rem, 4vw, 2.5rem);
-            margin-bottom: 1rem;
-        }
-
-        .section-header p {
-            color: var(--muted);
-            font-size: clamp(0.95rem, 2vw, 1.1rem);
-        }
-
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-            gap: 2rem;
-        }
-
-        .step-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            padding: 3rem 2rem;
-            position: relative;
-            overflow: hidden;
-            transition: var(--transition);
+        /* ── Reveal system ─────────────────────────────────────────────── */
+        [data-reveal] {
             opacity: 0;
-            transform: translateY(40px);
+            transform: translateY(28px);
+            transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease);
+            transition-delay: var(--d, 0s);
+        }
+        [data-reveal="fade"] { transform: none; }
+        [data-reveal="scale"] { transform: scale(.94); }
+        [data-reveal="left"] { transform: translateX(-32px); }
+        [data-reveal="right"] { transform: translateX(32px); }
+        [data-reveal="blur"] { transform: translateY(16px); filter: blur(10px); }
+        [data-reveal].in { opacity: 1; transform: none; filter: none; }
+
+        /* split headline words */
+        .split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .06em; padding-right: .14em; margin-right: -.14em; }
+        .split .w > span {
+            display: inline-block; transform: translateY(105%);
+            transition: transform 1.1s var(--ease); transition-delay: calc(var(--i) * 70ms + var(--d, 0s));
+        }
+        .split.in .w > span { transform: none; }
+
+        /* ── Hero ──────────────────────────────────────────────────────── */
+        #hero {
+            position: relative; min-height: 100svh; display: grid; place-items: center;
+            overflow: hidden; padding: calc(var(--nav-h) + 40px) 0 80px;
+        }
+        #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .hero-glow {
+            position: absolute; width: 900px; height: 900px; border-radius: 50%;
+            left: 50%; top: 42%; transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgb(45 212 191 / .16), transparent 62%);
+            pointer-events: none; filter: blur(10px);
+        }
+        .hero-inner { position: relative; text-align: center; will-change: transform, opacity; }
+        .badge {
+            display: inline-flex; align-items: center; gap: .55rem;
+            padding: .4rem .9rem .4rem .5rem; border-radius: 99px;
+            border: 1px solid var(--line); background: rgb(255 255 255 / .8); backdrop-filter: blur(6px);
+            font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 2rem;
+        }
+        .badge .pill {
+            font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .1em;
+            background: var(--teal); color: #fff; padding: .15rem .5rem; border-radius: 99px;
+        }
+        #hero h1 { font-size: clamp(2.1rem, 6.4vw, 5.9rem); max-width: 1100px; margin-inline: auto; }
+        #hero h1 .accent { color: var(--teal); }
+        .typewriter { display: inline-block; min-width: 3.4ch; text-align: left; color: var(--teal); position: relative; }
+        .typewriter::after {
+            content: ''; position: absolute; right: -.12em; top: .08em; bottom: .08em; width: .07em;
+            background: var(--teal); animation: blink 1s steps(1) infinite;
+        }
+        .hero-sub {
+            max-width: 640px; margin: 1.8rem auto 2.4rem; font-size: clamp(1rem, 1.6vw, 1.2rem); color: var(--mute);
+        }
+        .hero-ctas { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+        .formats {
+            margin-top: 3.2rem; display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap;
+        }
+        .fmt {
+            display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem;
+            border-radius: 10px; border: 1px solid var(--line); background: rgb(255 255 255 / .75);
+            font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .08em; color: var(--ink-soft);
+        }
+        .fmt i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+        .scroll-cue {
+            position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center; gap: .6rem;
+            font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .25em; color: var(--faint);
+            text-decoration: none; transition: opacity .4s;
+        }
+        .scroll-cue .rail { width: 1px; height: 46px; background: var(--line); position: relative; overflow: hidden; }
+        .scroll-cue .rail::after {
+            content: ''; position: absolute; left: 0; top: -40%; width: 100%; height: 40%;
+            background: var(--teal); animation: rail 1.8s var(--ease-io) infinite;
         }
 
-        .step-card.reveal {
-            opacity: 1;
-            transform: translateY(0);
+        /* ── Product preview (tilts flat on scroll) ────────────────────── */
+        #preview { padding: 40px 0 120px; perspective: 1800px; }
+        .console {
+            --tilt: 1;
+            transform: rotateX(calc(var(--tilt) * 24deg)) scale(calc(1 - var(--tilt) * .08)) translateY(calc(var(--tilt) * -20px));
+            transform-origin: 50% 0;
+            border-radius: 26px; background: var(--white); border: 1px solid var(--line);
+            box-shadow: 0 60px 120px -50px rgb(11 18 32 / .55), 0 0 0 8px rgb(255 255 255 / .6);
+            overflow: hidden; will-change: transform;
+        }
+        .console-bar {
+            height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 16px;
+            border-bottom: 1px solid var(--line); background: var(--paper);
+        }
+        .console-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+        .console-bar .url {
+            margin: 0 auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint);
+            background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 3px 14px;
+        }
+        .console-body { display: grid; grid-template-columns: 5fr 7fr; gap: 22px; padding: 24px; }
+        .c-search {
+            display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px;
+            border: 1px solid var(--teal); border-radius: 14px; box-shadow: 0 0 0 4px rgb(13 148 136 / .08);
+        }
+        .c-search .q { flex: 1; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; }
+        .c-search .q::after { content: '|'; color: var(--teal); animation: blink 1s steps(1) infinite; margin-left: 1px; }
+        .c-search .go {
+            height: 36px; padding: 0 14px; border-radius: 10px; background: var(--teal); color: #fff;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; text-transform: uppercase; display: grid; place-items: center;
+        }
+        .c-chips { display: flex; gap: 6px; margin: 14px 0 18px; flex-wrap: wrap; }
+        .c-chips span {
+            font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line);
+            color: var(--ink-soft); display: flex; align-items: center; gap: 6px;
+        }
+        .c-chips span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+        .c-chips b { width: 6px; height: 6px; border-radius: 50%; display: block; }
+        .c-results { display: flex; flex-direction: column; gap: 10px; }
+        .c-row {
+            display: flex; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; align-items: center;
+            transition: opacity .5s var(--ease), transform .5s var(--ease), border-color .4s;
+        }
+        .c-row.dim { opacity: .35; transform: scale(.98); }
+        .c-row.top { border-color: rgb(13 148 136 / .5); box-shadow: 0 10px 24px -18px rgb(13 148 136 / .7); }
+        .c-thumb { width: 54px; height: 54px; border-radius: 10px; flex-shrink: 0; position: relative; overflow: hidden; background: var(--paper-2); }
+        .c-thumb::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+        .c-thumb .lines { position: absolute; inset: 10px 8px 8px 12px; display: grid; gap: 4px; align-content: start; }
+        .c-thumb .lines span { height: 4px; border-radius: 2px; background: var(--c); opacity: .25; }
+        .c-meta { flex: 1; min-width: 0; }
+        .c-meta .t { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: .1em; color: var(--c); }
+        .c-meta .n { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .c-meta .s { height: 5px; width: 80%; border-radius: 3px; background: var(--paper-2); margin-top: 6px; }
+        .c-signal { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+        .c-signal span { width: 3px; border-radius: 1px; background: var(--line); transition: background .5s; }
+        .c-graph {
+            position: relative; border-radius: 18px; background: var(--night); overflow: hidden; min-height: 380px;
+            background-image:
+                radial-gradient(circle at 1px 1px, rgb(148 163 184 / .1) 1px, transparent 0),
+                radial-gradient(700px 300px at 70% -10%, rgb(45 212 191 / .12), transparent 60%);
+            background-size: 22px 22px, 100% 100%;
+        }
+        .c-graph .lbl { position: absolute; left: 18px; top: 16px; }
+        .c-graph .lbl .eyebrow { color: var(--teal-bright); font-size: 9.5px; }
+        .c-graph .lbl .display { color: #fff; font-size: 17px; margin-top: 4px; }
+        .c-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .c-graph .legend {
+            position: absolute; left: 18px; bottom: 14px; display: flex; gap: 14px;
+            font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: .1em; color: #94a3b8;
+        }
+        .c-graph .legend span { display: flex; align-items: center; gap: 6px; }
+        .c-graph .legend i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+        .cg-node { transition: fill .6s var(--ease), r .6s var(--ease), opacity .6s; }
+        .cg-link { transition: stroke .6s, stroke-opacity .6s; }
+
+        /* ── Section heads ─────────────────────────────────────────────── */
+        section { position: relative; }
+        .head { max-width: 760px; margin-bottom: 4rem; }
+        .head.center { margin-inline: auto; text-align: center; }
+        .head h2 { font-size: clamp(1.7rem, 4.4vw, 3.4rem); margin-top: .9rem; }
+        .head p { color: var(--mute); font-size: 1.1rem; margin-top: 1.1rem; }
+
+        /* ── How it works (sticky scrollytelling) ──────────────────────── */
+        #how { padding: 120px 0; }
+        .how-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; }
+        .how-sticky { position: sticky; top: 18vh; height: 64vh; min-height: 440px; }
+        .stage {
+            position: relative; height: 100%; border-radius: 28px; background: var(--white);
+            border: 1px solid var(--line); overflow: hidden;
+            box-shadow: 0 40px 80px -50px rgb(15 23 42 / .35);
+        }
+        .stage-rail {
+            position: absolute; left: 24px; right: 24px; top: 22px; display: flex; gap: 6px; z-index: 2;
+        }
+        .stage-rail span { flex: 1; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
+        .stage-rail span::after {
+            content: ''; position: absolute; inset: 0; background: var(--teal);
+            transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform .2s linear;
+        }
+        .stage-num {
+            position: absolute; right: 26px; bottom: 18px; font-family: 'Syne', sans-serif; font-weight: 800;
+            font-size: 7rem; line-height: 1; color: var(--paper-2); z-index: 0; transition: opacity .4s;
+        }
+        .scene {
+            position: absolute; inset: 0; display: grid; place-items: center; padding: 60px 30px 40px;
+            opacity: 0; transform: translateY(18px) scale(.98); filter: blur(6px);
+            transition: opacity .7s var(--ease), transform .7s var(--ease), filter .7s var(--ease);
+            pointer-events: none; z-index: 1;
+        }
+        .scene.on { opacity: 1; transform: none; filter: none; }
+        .steps { display: flex; flex-direction: column; }
+        .step { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; padding: 2rem 0; }
+        .step .no { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .2em; color: var(--faint); }
+        .step h3 { font-size: clamp(1.5rem, 3vw, 2.5rem); margin: .8rem 0 1rem; transition: color .5s; color: var(--faint); }
+        .step p { color: var(--mute); font-size: 1.08rem; max-width: 480px; }
+        .step.on h3 { color: var(--ink); }
+        .step.on .no { color: var(--teal); }
+        .step ul { list-style: none; margin-top: 1.4rem; display: grid; gap: .55rem; }
+        .step li { display: flex; gap: .7rem; align-items: baseline; color: var(--ink-soft); font-size: .96rem; }
+        .step li::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: var(--teal); flex-shrink: 0; transform: translateY(-2px); }
+        .scene-mobile { display: none; }
+
+        /* scene 1: files dropping into the tray */
+        .tray { position: relative; width: 300px; height: 300px; }
+        .tray-base {
+            position: absolute; left: 10px; right: 10px; bottom: 20px; height: 70px; border-radius: 18px;
+            border: 2px dashed rgb(13 148 136 / .45); background: rgb(13 148 136 / .04);
+            display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .2em; color: var(--teal);
+        }
+        .fcard {
+            position: absolute; width: 92px; height: 116px; border-radius: 12px; background: #fff;
+            border: 1px solid var(--line); box-shadow: 0 16px 30px -16px rgb(15 23 42 / .35);
+            display: flex; flex-direction: column; padding: 12px; gap: 5px;
+            left: calc(50% - 46px + var(--x)); top: -10px; transform: rotate(var(--r));
+        }
+        .scene.on .fcard { animation: drop 3.6s var(--ease) infinite; animation-delay: var(--dl); }
+        .fcard .tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
+        .fcard span { height: 5px; border-radius: 3px; background: var(--c); opacity: .18; }
+        .fcard::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--c); }
+
+        /* scene 2: vector + entities */
+        .vec { width: min(380px, 100%); }
+        .bars { display: flex; gap: 4px; align-items: center; height: 120px; }
+        .bars span {
+            flex: 1; border-radius: 3px; background: linear-gradient(var(--teal-bright), var(--teal));
+            height: 20%; transition: height .9s var(--ease);
+        }
+        .vec .cap { display: flex; justify-content: space-between; margin: 10px 0 22px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--faint); letter-spacing: .1em; }
+        .ents { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ent {
+            padding: 7px 11px; border-radius: 10px; background: var(--paper-2); font-size: 13px; color: var(--ink-soft);
+            display: flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(8px);
+            transition: opacity .6s var(--ease), transform .6s var(--ease); transition-delay: var(--dl);
+        }
+        .scene.on .ent { opacity: 1; transform: none; }
+        .ent b { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: .1em; color: var(--c); font-weight: 600; }
+
+        /* scene 3: network */
+        .net3 { width: 100%; height: 100%; max-height: 360px; }
+        .net3 line { stroke: var(--teal); stroke-width: 1.6; stroke-dasharray: 220; stroke-dashoffset: 220; transition: stroke-dashoffset 1.2s var(--ease); transition-delay: var(--dl); }
+        .scene.on .net3 line { stroke-dashoffset: 0; }
+        .net3 circle { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .8s var(--ease); transition-delay: var(--dl); }
+        .scene.on .net3 circle { transform: scale(1); }
+        .net3 text { font-family: 'JetBrains Mono', monospace; font-size: 9px; fill: var(--mute); letter-spacing: .05em; opacity: 0; transition: opacity .6s; transition-delay: var(--dl); }
+        .scene.on .net3 text { opacity: 1; }
+
+        /* ── Formats ───────────────────────────────────────────────────── */
+        #formats { padding: 40px 0 120px; }
+        .fmt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .fmt-card {
+            position: relative; padding: 26px 24px 24px; border-radius: 22px; background: var(--white);
+            border: 1px solid var(--line); overflow: hidden;
+            transition: transform .6s var(--ease), box-shadow .6s var(--ease), border-color .4s;
+        }
+        .fmt-card:hover { transform: translateY(-6px); box-shadow: 0 30px 60px -36px var(--c); border-color: color-mix(in srgb, var(--c) 40%, var(--line)); }
+        .fmt-card .big { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; letter-spacing: .12em; color: var(--c); display: flex; align-items: center; gap: 8px; }
+        .fmt-card .big i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); display: block; }
+        .fmt-card h4 { font-size: 1.25rem; margin: 1rem 0 .4rem; }
+        .fmt-card p { font-size: .93rem; color: var(--mute); }
+        .fmt-card .ext { margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint); }
+        .fmt-card::after {
+            content: ''; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%;
+            background: radial-gradient(circle, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%);
         }
 
-        .step-card:hover {
-            border-color: var(--teal);
-            box-shadow: 0 10px 40px rgba(13, 148, 136, 0.1);
+        /* ── Features (spotlight cards) ────────────────────────────────── */
+        #features { padding: 120px 0; }
+        .feat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+        .feat {
+            --mx: 50%; --my: 50%;
+            grid-column: span 2; position: relative; padding: 30px; border-radius: 24px;
+            background: var(--white); border: 1px solid var(--line); overflow: hidden; isolation: isolate;
+            transition: transform .6s var(--ease), border-color .4s;
+        }
+        .feat.wide { grid-column: span 3; }
+        .feat::before {
+            content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .4s;
+            background: radial-gradient(420px circle at var(--mx) var(--my), rgb(45 212 191 / .14), transparent 45%);
+        }
+        .feat:hover::before { opacity: 1; }
+        .feat:hover { border-color: rgb(13 148 136 / .35); }
+        .feat .ic {
+            width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+            background: rgb(13 148 136 / .08); color: var(--teal); margin-bottom: 1.4rem;
+            transition: transform .6s var(--ease);
+        }
+        .feat:hover .ic { transform: rotate(-8deg) scale(1.08); }
+        .feat h4 { font-size: 1.2rem; margin-bottom: .5rem; }
+        .feat p { color: var(--mute); font-size: .97rem; }
+        .feat .mini { margin-top: 1.4rem; display: flex; gap: 6px; flex-wrap: wrap; }
+        .feat .mini span { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 4px 9px; border-radius: 8px; background: var(--paper-2); color: var(--ink-soft); }
+
+        /* ── Stats ─────────────────────────────────────────────────────── */
+        #stats { padding: 20px 0 120px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .stat { padding: 40px 28px; border-right: 1px solid var(--line); }
+        .stat:last-child { border-right: none; }
+        .stat .v { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(2.6rem, 5vw, 4.2rem); line-height: 1; letter-spacing: -.03em; }
+        .stat .v small { font-size: .45em; color: var(--teal); margin-left: 2px; }
+        .stat .k { margin-top: .9rem; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+
+        /* ── Night band: constellation ─────────────────────────────────── */
+        #constellation {
+            background: var(--night); color: #e2e8f0; padding: 120px 0; overflow: hidden;
+            background-image:
+                radial-gradient(circle at 1px 1px, rgb(148 163 184 / .1) 1px, transparent 0),
+                radial-gradient(900px 420px at 80% 0%, rgb(45 212 191 / .14), transparent 60%),
+                radial-gradient(700px 380px at 0% 100%, rgb(37 99 235 / .12), transparent 60%);
+            background-size: 22px 22px, 100% 100%, 100% 100%;
+        }
+        #constellation .head h2 { color: #fff; }
+        #constellation .head p { color: #94a3b8; }
+        #constellation .eyebrow { color: var(--teal-bright); }
+        .const-wrap { position: relative; height: 460px; }
+        #const-svg { width: 100%; height: 100%; overflow: visible; }
+        #const-svg line { stroke: #5eead4; stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); transition: stroke-dashoffset 1.6s var(--ease); transition-delay: var(--dl); }
+        #constellation.in #const-svg line { stroke-dashoffset: 0; }
+        #const-svg .nd { transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .9s var(--ease); transition-delay: var(--dl); }
+        #constellation.in #const-svg .nd { transform: scale(1); }
+        #const-svg text { font-family: 'JetBrains Mono', monospace; font-size: 11px; fill: #94a3b8; opacity: 0; transition: opacity .8s; transition-delay: var(--dl); }
+        #constellation.in #const-svg text { opacity: 1; }
+        .halo { animation: halo 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+
+        /* ── Tech marquee ──────────────────────────────────────────────── */
+        #stack { padding: 120px 0 100px; overflow: hidden; }
+        .marquee { display: flex; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+        .marquee + .marquee { margin-top: 14px; }
+        .track { display: flex; gap: 14px; padding-right: 14px; flex-shrink: 0; animation: marquee 38s linear infinite; }
+        .marquee.rev .track { animation-direction: reverse; animation-duration: 44s; }
+        .marquee:hover .track { animation-play-state: paused; }
+        .tp {
+            display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 16px;
+            background: var(--white); border: 1px solid var(--line); white-space: nowrap;
+        }
+        .tp i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+        .tp b { font-weight: 700; font-size: .98rem; }
+        .tp span { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint); letter-spacing: .06em; }
+
+        /* ── Privacy ───────────────────────────────────────────────────── */
+        #privacy { padding: 120px 0; text-align: center; }
+        .shield { position: relative; width: 150px; height: 150px; margin: 0 auto 2.6rem; display: grid; place-items: center; color: var(--teal); }
+        .shield .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(13 148 136 / .5); animation: radar 3s ease-out infinite; }
+        .shield .ring:nth-child(2) { animation-delay: 1s; }
+        .shield .ring:nth-child(3) { animation-delay: 2s; }
+        .shield svg { position: relative; filter: drop-shadow(0 0 18px rgb(13 148 136 / .35)); }
+        #privacy h2 { font-size: clamp(1.7rem, 4.4vw, 3.4rem); max-width: 900px; margin: 0 auto; }
+        #privacy p { max-width: 620px; margin: 1.4rem auto 2rem; color: var(--mute); font-size: 1.1rem; }
+        .chips { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .chips span {
+            font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .12em; padding: .55rem 1rem;
+            border-radius: 99px; border: 1px solid rgb(13 148 136 / .3); color: var(--teal); background: rgb(13 148 136 / .05);
         }
 
-        .step-num {
-            position: absolute;
-            top: 1rem;
-            right: 2rem;
-            font-size: 6rem;
-            font-weight: 900;
-            color: var(--teal);
-            opacity: 0.04;
-            pointer-events: none;
-            font-family: 'Syne', sans-serif;
+        /* ── Final CTA + footer ────────────────────────────────────────── */
+        #cta { padding: 40px 0 120px; }
+        .cta-card {
+            position: relative; border-radius: 36px; background: var(--night); color: #fff; overflow: hidden;
+            padding: clamp(48px, 8vw, 110px) clamp(24px, 6vw, 80px); text-align: center;
+            background-image:
+                radial-gradient(circle at 1px 1px, rgb(148 163 184 / .1) 1px, transparent 0),
+                radial-gradient(800px 400px at 50% 120%, rgb(45 212 191 / .25), transparent 60%);
+            background-size: 22px 22px, 100% 100%;
         }
-
-        .step-icon {
-            width: 64px;
-            height: 64px;
-            margin-bottom: 2rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        .cta-card h2 { font-size: clamp(2.3rem, 7.5vw, 6rem); }
+        .cta-card h2 .hl, .cta-card h2 .hl * { color: var(--teal-bright); }
+        .cta-card p { color: #94a3b8; margin: 1.4rem auto 2.4rem; max-width: 560px; font-size: 1.1rem; }
+        .cta-card .btn-primary { background: #fff; color: var(--ink); }
+        .cta-card .btn-primary:hover { background: var(--teal-bright); color: var(--night); }
+        .cta-card .btn-ghost { background: transparent; border-color: rgb(255 255 255 / .18); color: #e2e8f0; }
+        .cta-card .btn-ghost:hover { border-color: rgb(255 255 255 / .4); color: #fff; }
+        .cta-card .cmd {
+            margin: 2.6rem auto 0; display: inline-flex; gap: 12px; align-items: center; padding: 12px 18px; border-radius: 14px;
+            background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .1);
+            font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #cbd5e1;
         }
+        .cta-card .cmd b { color: var(--teal-bright); font-weight: 500; }
+        footer { border-top: 1px solid var(--line); padding: 32px 0 40px; }
+        footer .wrap { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+        footer .meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+        footer .gh { margin-left: auto; color: var(--mute); text-decoration: none; font-size: .9rem; font-weight: 500; }
+        footer .gh:hover { color: var(--teal); }
 
-        .step-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 1rem;
-            color: var(--teal);
+        /* ── Mobile drawer ─────────────────────────────────────────────── */
+        .nav-toggle { display: none; margin-left: auto; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; position: relative; }
+        .nav-toggle span { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .4s var(--ease), opacity .3s; }
+        .nav-toggle span:nth-child(1) { top: 15px; }
+        .nav-toggle span:nth-child(2) { top: 20px; }
+        .nav-toggle span:nth-child(3) { top: 25px; }
+        .nav-toggle.open span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+        .nav-toggle.open span:nth-child(2) { opacity: 0; }
+        .nav-toggle.open span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+        .drawer {
+            position: fixed; inset: 0; z-index: 999; background: rgb(248 250 252 / .97); backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; justify-content: center; padding: 0 28px; gap: .4rem;
+            clip-path: circle(0 at calc(100% - 41px) 36px); transition: clip-path .7s var(--ease);
         }
+        .drawer.open { clip-path: circle(150% at calc(100% - 41px) 36px); }
+        .drawer a.dl { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.4rem; text-transform: uppercase; text-decoration: none; color: var(--ink); letter-spacing: -.02em; opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s var(--ease); }
+        .drawer.open a.dl { opacity: 1; transform: none; }
+        .drawer.open a.dl:nth-child(2) { transition-delay: .06s; }
+        .drawer.open a.dl:nth-child(3) { transition-delay: .12s; }
+        .drawer.open a.dl:nth-child(4) { transition-delay: .18s; }
+        .drawer .btn { margin-top: 2rem; align-self: flex-start; }
 
-        .step-card p {
-            color: var(--muted);
-            font-size: 0.95rem;
-            line-height: 1.7;
+        /* ── Keyframes ─────────────────────────────────────────────────── */
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.35); } }
+        @keyframes blink { 50% { opacity: 0; } }
+        @keyframes rail { 0% { top: -40%; } 100% { top: 100%; } }
+        @keyframes drop {
+            0% { transform: translateY(-40px) rotate(var(--r)); opacity: 0; }
+            15% { opacity: 1; }
+            45%, 75% { transform: translateY(var(--y)) rotate(calc(var(--r) * .4)); opacity: 1; }
+            100% { transform: translateY(calc(var(--y) + 20px)) rotate(0deg); opacity: 0; }
         }
+        @keyframes radar { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+        @keyframes halo { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(3.2); opacity: 0; } }
+        @keyframes marquee { to { transform: translateX(-100%); } }
 
-        /* Icon Animations */
-        .float-anim {
-            animation: float 3s ease-in-out infinite;
+        /* ── Responsive ────────────────────────────────────────────────── */
+        @media (max-width: 1024px) {
+            .feat, .feat.wide { grid-column: span 3; }
+            .fmt-grid { grid-template-columns: repeat(2, 1fr); }
         }
-
-        @keyframes float {
-
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-10px);
-            }
+        @media (max-width: 860px) {
+            :root { --nav-h: 64px; }
+            .nav-links { display: none; }
+            .nav-toggle { display: block; }
+            .console-body { grid-template-columns: 1fr; padding: 16px; }
+            .c-graph { min-height: 260px; }
+            .how-grid { grid-template-columns: 1fr; gap: 0; }
+            .how-sticky { display: none; }
+            .step { min-height: auto; padding: 2.4rem 0; }
+            .step h3 { color: var(--ink); }
+            .scene-mobile { display: block; margin-top: 1.8rem; height: 300px; position: relative; border-radius: 22px; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+            .scene-mobile .scene { position: absolute; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .stat:nth-child(2) { border-right: none; }
+            .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+            .const-wrap { height: 340px; }
         }
-
-        .pulse-anim {
-            animation: pulse-svg 2s ease-in-out infinite;
+        @media (max-width: 640px) {
+            .feat, .feat.wide { grid-column: span 6; }
+            .fmt-grid { grid-template-columns: 1fr; }
+            .btn { height: 50px; padding: 0 1.3rem; }
+            .c-search .q { font-size: 13px; }
+            footer .gh { margin-left: 0; }
         }
-
-        @keyframes pulse-svg {
-
-            0%,
-            100% {
-                opacity: 0.5;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 1;
-                transform: scale(1.1);
-            }
+        @media (max-height: 960px) and (min-width: 861px) {
+            .scroll-cue { display: none; }
+            .formats { margin-top: 2.4rem; }
         }
-
-        /* --- FEATURES --- */
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-            gap: 1.5rem;
+        @media (max-width: 860px) {
+            .scene-mobile .scene { padding: 16px; }
+            .scene-mobile .tray { transform: scale(.82); transform-origin: 50% 60%; }
+            .scene-mobile .vec { width: 100%; }
         }
-
-        .feature-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 2rem;
-            transition: var(--transition);
-            opacity: 0;
-            transform: translateY(30px);
-        }
-
-        .feature-card.reveal {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .feature-card:hover {
-            transform: translateY(-5px);
-            background: #f1f5f9;
-        }
-
-        .feature-card.teal:hover {
-            border-color: var(--teal);
-            box-shadow: 0 0 30px rgba(13, 148, 136, 0.1);
-        }
-
-        .feature-card.blue:hover {
-            border-color: var(--blue);
-            box-shadow: 0 0 30px rgba(26, 111, 255, 0.1);
-        }
-
-        .feature-icon {
-            margin-bottom: 1.5rem;
-        }
-
-        .feature-card h4 {
-            font-size: 1.2rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .feature-card p {
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-
-        /* --- NETWORK VISUALIZATION --- */
-        .network-section {
-            width: 100%;
-            height: 400px;
-            background: var(--bg-deep);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .scanlines {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: repeating-linear-gradient(0deg,
-                    rgba(0, 0, 0, 0.15),
-                    rgba(0, 0, 0, 0.15) 1px,
-                    transparent 1px,
-                    transparent 2px);
-            pointer-events: none;
-            z-index: 5;
-        }
-
-        .node-pulse {
-            animation: node-pulse 3s ease-in-out infinite;
-            transform-origin: center;
-        }
-
-        @keyframes node-pulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.08);
-            }
-        }
-
-        .link-particle {
-            fill: var(--teal);
-            filter: drop-shadow(0 0 5px var(--teal));
-        }
-
-        /* --- TECH STACK --- */
-        .tech-pills {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-
-        .pill {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            padding: 0.75rem 1.25rem;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            transition: var(--transition);
-            opacity: 0;
-            transform: translateX(-20px);
-        }
-
-        .pill.reveal {
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        .pill:hover {
-            border-color: var(--teal);
-            transform: translateY(-3px);
-            background: rgba(13, 148, 136, 0.05);
-        }
-
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-        }
-
-        .pill-info {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .pill-name {
-            font-weight: 700;
-            font-size: 0.9rem;
-        }
-
-        .pill-role {
-            font-size: 0.75rem;
-            color: var(--muted);
-        }
-
-        /* --- PRIVACY SECTION --- */
-        .privacy-section {
-            text-align: center;
-            background: linear-gradient(to bottom, var(--bg-deep), #e2e8f0);
-        }
-
-        .shield-container {
-            position: relative;
-            width: 120px;
-            height: 120px;
-            margin: 0 auto 3rem;
-        }
-
-        .shield-svg {
-            position: relative;
-            z-index: 2;
-            color: var(--teal);
-            filter: drop-shadow(0 0 20px rgba(13, 148, 136, 0.4));
-        }
-
-        .radar-ring {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            border: 1px solid var(--teal);
-            border-radius: 50%;
-            width: 0;
-            height: 0;
-            opacity: 0;
-            animation: radar 3s infinite;
-        }
-
-        @keyframes radar {
-            0% {
-                width: 0;
-                height: 0;
-                opacity: 0.8;
-            }
-
-            100% {
-                width: 250px;
-                height: 250px;
-                opacity: 0;
-            }
-        }
-
-        .privacy-chips {
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-            margin-top: 3rem;
-        }
-
-        .chip {
-            background: rgba(13, 148, 136, 0.05);
-            border: 1px solid var(--border);
-            padding: 0.5rem 1rem;
-            border-radius: 99px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: var(--teal-dim);
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        /* --- FOOTER --- */
-        footer {
-            padding: 8rem 5%;
-            text-align: center;
-            border-top: 1px solid var(--border);
-            background: #e2e8f0;
-        }
-
-        .footer-logo {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .footer-subtitle {
-            color: var(--muted);
-            margin-bottom: 3rem;
-        }
-
-        .footer-meta {
-            margin-top: 4rem;
-            color: rgba(90, 122, 153, 0.4);
-            font-size: 0.75rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-        }
-
-        /* --- MOBILE NAVIGATION --- */
-        .nav-toggle {
-            display: none;
-            flex-direction: column;
-            justify-content: space-between;
-            width: 24px;
-            height: 18px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            z-index: 1100;
-            padding: 0;
-        }
-
-        .nav-toggle span {
-            width: 100%;
-            height: 2px;
-            background-color: var(--teal);
-            transition: var(--transition);
-            border-radius: 2px;
-        }
-
-        .nav-drawer {
-            position: fixed;
-            top: 0;
-            right: -100%;
-            width: 80%;
-            max-width: 320px;
-            height: 100vh;
-            background: rgba(248, 250, 252, 0.98);
-            backdrop-filter: blur(20px);
-            z-index: 1050;
-            display: flex;
-            flex-direction: column;
-            padding: 6rem 2rem 2rem;
-            gap: 1.5rem;
-            box-shadow: -10px 0 30px rgba(15, 23, 42, 0.05);
-            transition: var(--transition);
-            border-left: 1px solid var(--border);
-        }
-
-        .nav-drawer.open {
-            right: 0;
-        }
-
-        .nav-drawer a {
-            color: var(--white);
-            text-decoration: none;
-            font-size: 1.1rem;
-            font-weight: 700;
-            font-family: 'Syne', sans-serif;
-            text-transform: uppercase;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid transparent;
-            transition: var(--transition);
-        }
-
-        .nav-drawer a:hover {
-            color: var(--teal);
-            padding-left: 0.5rem;
-        }
-
-        .nav-drawer-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(15, 23, 42, 0.4);
-            backdrop-filter: blur(4px);
-            z-index: 1040;
-            opacity: 0;
-            pointer-events: none;
-            transition: var(--transition);
-        }
-
-        .nav-drawer-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .nav-toggle.open span:nth-child(1) {
-            transform: translateY(8px) rotate(45deg);
-        }
-        .nav-toggle.open span:nth-child(2) {
-            opacity: 0;
-        }
-        .nav-toggle.open span:nth-child(3) {
-            transform: translateY(-8px) rotate(-45deg);
-        }
-
-        @media (max-width: 768px) {
-            .nav-links {
-                display: none;
-            }
-
-            .nav-toggle {
-                display: flex;
-            }
-
-            h1 {
-                font-size: clamp(2rem, 8vw, 3.5rem);
-            }
-
-            .hero-ctas {
-                flex-direction: column;
-                width: 100%;
-                max-width: 300px;
-                margin: 0 auto;
-                gap: 1rem;
-            }
-
-            .hero-ctas a {
-                justify-content: center;
-                width: 100%;
-            }
-
-            .privacy-chips {
-                flex-direction: column;
-                gap: 1rem;
-            }
-
-            .section-header h2 {
-                font-size: 1.8rem;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+            [data-reveal], .split .w > span { opacity: 1 !important; transform: none !important; filter: none !important; }
+            .console { transform: none !important; }
         }
     </style>
 </head>
 
 <body>
+    <div id="progress"></div>
 
-    <nav id="navbar">
-        <a href="#" class="logo">
-            <div class="logo-dot"></div>
-            NetVisSearch
-        </a>
-        <div class="nav-links">
-            <a href="#how-it-works">How it works</a>
-            <a href="#features">Features</a>
-            <a href="#tech-stack">Tech Stack</a>
-            <a href="https://github.com/MohammedAffan75/NetVisSearch---Multimodel-Search-Engine"
-                class="btn-gh">GitHub</a>
+    <!-- ── NAV ── -->
+    <nav id="nav">
+        <div class="wrap">
+            <a href="#top" class="logo"><span class="logo-dot"></span>NetVisSearch</a>
+            <div class="nav-links">
+                <a class="link" href="#how">How it works</a>
+                <a class="link" href="#formats">Formats</a>
+                <a class="link" href="#features">Features</a>
+                <a class="link" href="#stack">Stack</a>
+                <a class="link" href="https://github.com/MohammedAffan75/NetVisSearch---Multimodel-Search-Engine" target="_blank" rel="noreferrer">GitHub</a>
+                <a class="btn-nav" href="/app.html">Open app</a>
+            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
         </div>
-        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle Navigation">
-            <span></span>
-            <span></span>
-            <span></span>
-        </button>
     </nav>
-
-    <!-- Mobile Drawer Overlay -->
-    <div class="nav-drawer-overlay" id="nav-overlay"></div>
-    <!-- Mobile Drawer -->
-    <div class="nav-drawer" id="nav-drawer">
-        <a href="#how-it-works" class="drawer-link">How it works</a>
-        <a href="#features" class="drawer-link">Features</a>
-        <a href="#tech-stack" class="drawer-link">Tech Stack</a>
-        <a href="https://github.com/MohammedAffan75/NetVisSearch---Multimodel-Search-Engine" class="drawer-link">GitHub</a>
-        <a href="/app.html" class="btn-primary" style="margin-top: 1.5rem; justify-content: center;">Get Started <svg width="20" height="20" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                stroke-linejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-            </svg></a>
+    <div class="drawer" id="drawer" aria-hidden="true">
+        <a class="dl" href="#how">How it works</a>
+        <a class="dl" href="#formats">Formats</a>
+        <a class="dl" href="#features">Features</a>
+        <a class="dl" href="#stack">Stack</a>
+        <a class="btn btn-primary" href="/app.html">Open the app
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
     </div>
 
+    <!-- ── HERO ── -->
     <section id="hero">
-        <canvas id="hero-canvas"></canvas>
-        <div class="hero-content">
-            <div class="badge">🔒 100% Local & Private</div>
-            <h1>Search your files<br>by what they <span class="typewriter" id="typewriter"></span></h1>
-            <p class="hero-subtitle">
-                Upload images and documents. Search in plain English. NetVisSearch understands the content — not just
-                the filename. And shows you how everything is connected.
+        <a id="top"></a>
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <div class="hero-glow" id="hero-glow"></div>
+        <div class="wrap hero-inner" id="hero-inner">
+            <div class="badge" data-reveal="fade"><span class="pill">LOCAL</span> Your files never leave this machine</div>
+            <h1 class="display split" data-split>Search your files by what they <span class="typewriter" id="typewriter">mean</span></h1>
+            <p class="hero-sub" data-reveal style="--d:.35s">
+                Drop in photos, scans, PDFs, Word documents and spreadsheets. Ask in plain English.
+                NetVisSearch finds the right file by its meaning — and maps how every file connects to the rest.
             </p>
-            <div class="hero-ctas">
-                <a href="/app.html" class="btn-primary">Get Started <svg width="20" height="20" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg></a>
-                <a href="#how-it-works" class="btn-secondary">Watch Demo</a>
+            <div class="hero-ctas" data-reveal style="--d:.5s">
+                <a href="/app.html" class="btn btn-primary magnetic">Get started
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+                <a href="#how" class="btn btn-ghost magnetic">See how it works</a>
+            </div>
+            <div class="formats" data-reveal style="--d:.65s">
+                <span class="fmt"><i style="background:var(--t-image)"></i>IMAGES</span>
+                <span class="fmt"><i style="background:var(--t-pdf)"></i>PDF</span>
+                <span class="fmt"><i style="background:var(--t-docx)"></i>WORD</span>
+                <span class="fmt"><i style="background:var(--t-csv)"></i>CSV</span>
             </div>
         </div>
+        <a href="#preview" class="scroll-cue" id="scroll-cue">SCROLL<span class="rail"></span></a>
     </section>
 
-    <section id="how-it-works">
-        <div class="section-header">
-            <h2>From upload to insight in seconds</h2>
-            <p>Your data stays local. The intelligence is everywhere.</p>
-        </div>
-        <div class="steps-grid">
-            <div class="step-card reveal-item">
-                <div class="step-num">01</div>
-                <div class="step-icon float-anim">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                </div>
-                <h3>Upload Anything</h3>
-                <p>Drop in images, scanned PDFs, medical reports, or photos. EasyOCR reads the text even from messy
-                    scans, while Jina-CLIP-v2 understands visual context.</p>
-            </div>
-            <div class="step-card reveal-item">
-                <div class="step-num">02</div>
-                <div class="step-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.5"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="M12 2a10 10 0 0 1 10 10" class="pulse-anim"></path>
-                        <path d="M12 22a10 10 0 0 1-10-10"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                </div>
-                <h3>AI Understands</h3>
-                <p>Every file is compressed into a 512-dimensional numeric fingerprint. Named entities (People, Places,
-                    Organizations) are extracted automatically using spaCy NLP.</p>
-            </div>
-            <div class="step-card reveal-item">
-                <div class="step-num">03</div>
-                <div class="step-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="5" r="3" class="pulse-anim"></circle>
-                        <circle cx="5" cy="19" r="3"></circle>
-                        <circle cx="19" cy="19" r="3"></circle>
-                        <line x1="8" y1="17" x2="10.5" y2="7.5"></line>
-                        <line x1="16" y1="17" x2="13.5" y2="7.5"></line>
-                        <line x1="16" y1="19" x2="8" y2="19"></line>
-                    </svg>
-                </div>
-                <h3>Explore the Network</h3>
-                <p>Search in plain English to see ranked results. A Three.js 3D force graph visualizes how your files
-                    relate through shared entities—uncovering connections you never knew existed.</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="features">
-        <div class="section-header">
-            <h2>Everything you need. Nothing you don't.</h2>
-            <p>Built for privacy-first power users.</p>
-        </div>
-        <div class="features-grid">
-            <div class="feature-card teal reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        <path d="M11 7v8M7 11h8"></path>
-                    </svg>
-                </div>
-                <h4>Natural Language Search</h4>
-                <p>Ask "show me photos from my trip" or "medical report from March". Matches meaning, not just keywords.
-                </p>
-            </div>
-            <div class="feature-card blue reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                        <polyline points="21 15 16 10 5 21"></polyline>
-                    </svg>
-                </div>
-                <h4>Multimodal Understanding</h4>
-                <p>Encodes both visual images and OCR text into the same space. Your images and documents coexist
-                    intelligently.</p>
-            </div>
-            <div class="feature-card teal reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                </div>
-                <h4>3D Entity Network</h4>
-                <p>Shared names, dates, and places link documents automatically. Navigate the graph to discover deeper
-                    insights.</p>
-            </div>
-            <div class="feature-card blue reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-                    </svg>
-                </div>
-                <h4>DuckDB Vector Search</h4>
-                <p>HNSW index on FLOAT[512] columns. Full SQL joins + ANN search in one query. Faster than any standard
-                    vector DB.</p>
-            </div>
-            <div class="feature-card teal reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </div>
-                <h4>Zero Cloud Dependency</h4>
-                <p>Every model runs locally. No API keys, no subscriptions, no data leaks. Your files never leave your
-                    drive.</p>
-            </div>
-            <div class="feature-card blue reveal-item">
-                <div class="feature-icon">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                </div>
-                <h4>Docker + AWS Ready</h4>
-                <p>Built cloud-ready. Deploy to AWS ECS or run on your home server with a single Docker command.</p>
-            </div>
-        </div>
-    </section>
-
-    <div class="network-section">
-        <div class="scanlines"></div>
-        <svg id="network-svg" width="100%" height="400" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
-            <!-- Defs for Glow -->
-            <defs>
-                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="3" result="blur" />
-                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-            </defs>
-
-            <!-- Links -->
-            <g id="svg-links"></g>
-            <!-- Nodes -->
-            <g id="svg-nodes"></g>
-        </svg>
-        <p
-            style="color: var(--muted); font-size: 0.7rem; margin-top: 1rem; text-transform: uppercase; letter-spacing: 0.2em;">
-            Every document. Every connection. Always local.</p>
-    </div>
-
-    <section id="tech-stack">
-        <div class="section-header">
-            <h2>Built on best-in-class open source</h2>
-        </div>
-        <div class="tech-pills">
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #10b981;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">Jina-CLIP-v2</span>
-                    <span class="pill-role">Multimodal Embeddings</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #3b82f6;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">DuckDB + VSS</span>
-                    <span class="pill-role">Vector Database</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #a855f7;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">FastAPI</span>
-                    <span class="pill-role">Backend API</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #f97316;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">EasyOCR</span>
-                    <span class="pill-role">Text Extraction</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #3b82f6;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">spaCy</span>
-                    <span class="pill-role">Entity Recognition</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #10b981;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">Three.js</span>
-                    <span class="pill-role">3D Visualization</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #e2e8f0;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">React + Vite</span>
-                    <span class="pill-role">Frontend</span>
-                </div>
-            </div>
-            <div class="pill reveal-item">
-                <div class="dot" style="background: #3b82f6;"></div>
-                <div class="pill-info">
-                    <span class="pill-name">Docker + AWS</span>
-                    <span class="pill-role">Deployment</span>
+    <!-- ── PRODUCT PREVIEW ── -->
+    <section id="preview">
+        <div class="wrap">
+            <div class="console" id="console">
+                <div class="console-bar"><i></i><i></i><i></i><span class="url">localhost:5173/app.html</span></div>
+                <div class="console-body">
+                    <div>
+                        <div class="c-search">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" /></svg>
+                            <span class="q" id="c-query"></span>
+                            <span class="go">Search</span>
+                        </div>
+                        <div class="c-chips">
+                            <span class="on">Everything</span>
+                            <span><b style="background:var(--t-image)"></b>Image</span>
+                            <span><b style="background:var(--t-pdf)"></b>PDF</span>
+                            <span><b style="background:var(--t-docx)"></b>Word</span>
+                            <span><b style="background:var(--t-csv)"></b>CSV</span>
+                        </div>
+                        <div class="c-results" id="c-results"></div>
+                    </div>
+                    <div class="c-graph">
+                        <div class="lbl"><div class="eyebrow">Entity network</div><div class="display">9 files · 11 links</div></div>
+                        <svg id="c-graph-svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+                        <div class="legend">
+                            <span><i style="background:var(--t-image)"></i>IMAGE</span>
+                            <span><i style="background:var(--t-pdf)"></i>PDF</span>
+                            <span><i style="background:var(--t-docx)"></i>WORD</span>
+                            <span><i style="background:var(--t-csv)"></i>CSV</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="privacy-section">
-        <div class="shield-container">
-            <div class="radar-ring"></div>
-            <div class="radar-ring" style="animation-delay: 1s;"></div>
-            <div class="radar-ring" style="animation-delay: 2s;"></div>
-            <svg class="shield-svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                <path d="M12 8v4"></path>
-                <path d="M12 16h.01"></path>
-            </svg>
+    <!-- ── HOW IT WORKS ── -->
+    <section id="how">
+        <div class="wrap">
+            <div class="head">
+                <div class="eyebrow" data-reveal>How it works</div>
+                <h2 class="display split" data-split>From a messy folder to a map of meaning</h2>
+            </div>
+            <div class="how-grid">
+                <div class="how-sticky">
+                    <div class="stage" id="stage">
+                        <div class="stage-rail"><span></span><span></span><span></span></div>
+                        <div class="stage-num" id="stage-num">01</div>
+                        <!-- scene 1 -->
+                        <div class="scene on" data-scene="0">
+                            <div class="tray">
+                                <div class="fcard" style="--c:var(--t-image);--x:-70px;--r:-12deg;--y:120px;--dl:0s"><div class="tag">IMG</div><span></span><span style="width:70%"></span><span></span></div>
+                                <div class="fcard" style="--c:var(--t-pdf);--x:-22px;--r:6deg;--y:132px;--dl:.25s"><div class="tag">PDF</div><span></span><span></span><span style="width:60%"></span></div>
+                                <div class="fcard" style="--c:var(--t-docx);--x:26px;--r:-4deg;--y:126px;--dl:.5s"><div class="tag">DOC</div><span style="width:80%"></span><span></span><span></span></div>
+                                <div class="fcard" style="--c:var(--t-csv);--x:72px;--r:11deg;--y:118px;--dl:.75s"><div class="tag">CSV</div><span></span><span></span><span></span></div>
+                                <div class="tray-base">DROP ANYWHERE</div>
+                            </div>
+                        </div>
+                        <!-- scene 2 -->
+                        <div class="scene" data-scene="1">
+                            <div class="vec">
+                                <div class="bars" id="bars"></div>
+                                <div class="cap"><span>DIM 0</span><span>512-D FINGERPRINT</span><span>DIM 511</span></div>
+                                <div class="ents">
+                                    <span class="ent" style="--c:#0d9488;--dl:.1s"><b>PERSON</b>Ravi Kumar</span>
+                                    <span class="ent" style="--c:#2563eb;--dl:.2s"><b>PLACE</b>Bengaluru</span>
+                                    <span class="ent" style="--c:#d97706;--dl:.3s"><b>DATE</b>12 March 2026</span>
+                                    <span class="ent" style="--c:#7c3aed;--dl:.4s"><b>ORG</b>Apollo Hospital</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- scene 3 -->
+                        <div class="scene" data-scene="2">
+                            <svg class="net3" viewBox="0 0 400 300">
+                                <line x1="90" y1="80" x2="200" y2="150" style="--dl:.1s" />
+                                <line x1="200" y1="150" x2="320" y2="70" style="--dl:.25s" />
+                                <line x1="200" y1="150" x2="300" y2="235" style="--dl:.4s" />
+                                <line x1="90" y1="80" x2="110" y2="220" style="--dl:.55s" />
+                                <line x1="110" y1="220" x2="200" y2="150" style="--dl:.7s" />
+                                <circle cx="200" cy="150" r="13" fill="#0d9488" style="--dl:0s" />
+                                <circle cx="90" cy="80" r="9" fill="#e11d48" style="--dl:.15s" />
+                                <circle cx="320" cy="70" r="9" fill="#2563eb" style="--dl:.3s" />
+                                <circle cx="300" cy="235" r="9" fill="#d97706" style="--dl:.45s" />
+                                <circle cx="110" cy="220" r="8" fill="#0d9488" style="--dl:.6s" />
+                                <text x="200" y="180" text-anchor="middle" style="--dl:.8s">train ticket.png</text>
+                                <text x="90" y="62" text-anchor="middle" style="--dl:.8s">bp report.pdf</text>
+                                <text x="320" y="52" text-anchor="middle" style="--dl:.8s">proposal.docx</text>
+                                <text x="300" y="265" text-anchor="middle" style="--dl:.8s">sales.csv</text>
+                                <text x="150" y="128" text-anchor="middle" style="--dl:.9s;fill:#0d9488">Ravi Kumar</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="steps">
+                    <article class="step" data-step="0">
+                        <span class="no">01 / INTAKE</span>
+                        <h3 class="display">Drop anything in</h3>
+                        <p>Photos, phone scans, PDFs (typed or scanned), Word documents and CSV spreadsheets. Drag them anywhere on the page — duplicates are spotted automatically.</p>
+                        <ul>
+                            <li>EasyOCR reads text from images and scanned pages</li>
+                            <li>Word tables and spreadsheet rows become searchable sentences</li>
+                        </ul>
+                        <div class="scene-mobile" data-mobile-scene="0"></div>
+                    </article>
+                    <article class="step" data-step="1">
+                        <span class="no">02 / UNDERSTAND</span>
+                        <h3 class="display">Every file gets a fingerprint</h3>
+                        <p>Jina-CLIP-v2 turns what a file shows and says into a 512-dimensional vector, so a photo of a train ticket and the words “trip to Mysuru” land close together.</p>
+                        <ul>
+                            <li>spaCy pulls out people, places, organisations and dates</li>
+                            <li>Everything is stored locally in a single DuckDB file</li>
+                        </ul>
+                        <div class="scene-mobile" data-mobile-scene="1"></div>
+                    </article>
+                    <article class="step" data-step="2">
+                        <span class="no">03 / EXPLORE</span>
+                        <h3 class="display">Ask, then follow the threads</h3>
+                        <p>Search in plain English and get ranked matches with highlighted snippets. Files that mention the same person, place or date are linked in a live 3D network you can fly through.</p>
+                        <ul>
+                            <li>Filter by type, open previews, follow linked files</li>
+                            <li>A Library to browse, sort and delete anything</li>
+                        </ul>
+                        <div class="scene-mobile" data-mobile-scene="2"></div>
+                    </article>
+                </div>
+            </div>
         </div>
-        <h2>Your data never leaves your machine.</h2>
-        <p class="hero-subtitle">NetVisSearch runs every model locally — OCR, embeddings, entity extraction, and search.
-            No data is sent to any server. No account needed. Just you and your files.</p>
-        <div class="privacy-chips">
-            <span class="chip">0 API CALLS</span>
-            <span class="chip">0 CLOUD UPLOADS</span>
+    </section>
+
+    <!-- ── FORMATS ── -->
+    <section id="formats">
+        <div class="wrap">
+            <div class="head center">
+                <div class="eyebrow" data-reveal>Reads what you actually have</div>
+                <h2 class="display split" data-split>Four kinds of file. One search box.</h2>
+            </div>
+            <div class="fmt-grid">
+                <div class="fmt-card" data-reveal style="--c:var(--t-image);--d:0s">
+                    <div class="big"><i></i>IMG</div>
+                    <h4>Images & photos</h4>
+                    <p>Understood visually and through any text inside them — receipts, screenshots, whiteboards.</p>
+                    <div class="ext">.jpg .png .webp .bmp .tiff</div>
+                </div>
+                <div class="fmt-card" data-reveal style="--c:var(--t-pdf);--d:.08s">
+                    <div class="big"><i></i>PDF</div>
+                    <h4>PDF documents</h4>
+                    <p>Native text is extracted instantly; scanned pages fall back to OCR page by page.</p>
+                    <div class="ext">.pdf · text or scanned</div>
+                </div>
+                <div class="fmt-card" data-reveal style="--c:var(--t-docx);--d:.16s">
+                    <div class="big"><i></i>DOC</div>
+                    <h4>Word documents</h4>
+                    <p>Paragraphs, tables, headers and footers — previewed as a clean page.</p>
+                    <div class="ext">.docx</div>
+                </div>
+                <div class="fmt-card" data-reveal style="--c:var(--t-csv);--d:.24s">
+                    <div class="big"><i></i>CSV</div>
+                    <h4>Spreadsheets</h4>
+                    <p>Rows become sentences the model understands; previewed as a real table.</p>
+                    <div class="ext">.csv · comma, semicolon or tab</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FEATURES ── -->
+    <section id="features" class="dot-field">
+        <div class="wrap">
+            <div class="head">
+                <div class="eyebrow" data-reveal>Features</div>
+                <h2 class="display split" data-split>Everything you need. Nothing you don't.</h2>
+                <p data-reveal style="--d:.2s">Built for people who want their own search engine — without handing their files to anyone.</p>
+            </div>
+            <div class="feat-grid">
+                <div class="feat wide" data-reveal>
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" /></svg></div>
+                    <h4>Search by meaning</h4>
+                    <p>“Medical report from March”, “photo near the beach”, “sales by region”. Matches meaning, not filenames — with highlighted snippets and a strength meter for every result.</p>
+                    <div class="mini"><span>ranked</span><span>type filters</span><span>“/” to search</span></div>
+                </div>
+                <div class="feat wide" data-reveal style="--d:.08s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5" /><circle cx="19" cy="6" r="2.5" /><circle cx="19" cy="18" r="2.5" /><path d="M7.3 11 16.7 7M7.3 13l9.4 4" /></svg></div>
+                    <h4>3D entity network</h4>
+                    <p>Shared names, places and dates link files automatically. Search results light up in the graph; click any star to open the file behind it.</p>
+                    <div class="mini"><span>Three.js</span><span>live highlights</span><span>linked files</span></div>
+                </div>
+                <div class="feat" data-reveal style="--d:0s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg></div>
+                    <h4>Multimodal</h4>
+                    <p>Pictures and text share one embedding space, so images and documents are searched together.</p>
+                </div>
+                <div class="feat" data-reveal style="--d:.08s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16.5 5.5l3.8-1 3 13.5-3.8 1z" stroke-linejoin="round" /></svg></div>
+                    <h4>A real library</h4>
+                    <p>Browse, filter, sort and preview everything. Delete one file or many at once.</p>
+                </div>
+                <div class="feat" data-reveal style="--d:.16s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg></div>
+                    <h4>One-file database</h4>
+                    <p>DuckDB stores vectors, entities and links together. Cosine similarity runs right inside SQL.</p>
+                </div>
+                <div class="feat wide" data-reveal style="--d:0s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></div>
+                    <h4>Zero cloud</h4>
+                    <p>OCR, embeddings, entity extraction and search all run on your CPU. No API keys, no accounts, no uploads.</p>
+                    <div class="mini"><span>offline-capable</span><span>no telemetry</span></div>
+                </div>
+                <div class="feat wide" data-reveal style="--d:.08s">
+                    <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-4h14l2 4M9 12h6" stroke-linejoin="round" /></svg></div>
+                    <h4>Docker ready</h4>
+                    <p>One <span class="mono" style="font-size:.88em">docker compose up</span> runs the API and the web app behind nginx — on a laptop or a home server.</p>
+                    <div class="mini"><span>FastAPI</span><span>nginx</span><span>volumes</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── STATS ── -->
+    <section id="stats">
+        <div class="wrap">
+            <div class="stats">
+                <div class="stat" data-reveal><div class="v"><span data-count="512">0</span><small>D</small></div><div class="k">Vector dimensions</div></div>
+                <div class="stat" data-reveal style="--d:.08s"><div class="v"><span data-count="4">0</span></div><div class="k">File families</div></div>
+                <div class="stat" data-reveal style="--d:.16s"><div class="v"><span data-count="0">0</span></div><div class="k">Cloud API calls</div></div>
+                <div class="stat" data-reveal style="--d:.24s"><div class="v"><span data-count="100">0</span><small>%</small></div><div class="k">On your machine</div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── CONSTELLATION ── -->
+    <section id="constellation">
+        <div class="wrap">
+            <div class="head center">
+                <div class="eyebrow" data-reveal>The network</div>
+                <h2 class="display split" data-split>Every file. Every connection.</h2>
+                <p data-reveal style="--d:.2s">Hover a star — this is what your folder looks like once NetVisSearch has read it.</p>
+            </div>
+            <div class="const-wrap"><svg id="const-svg" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid meet"></svg></div>
+        </div>
+    </section>
+
+    <!-- ── STACK ── -->
+    <section id="stack">
+        <div class="wrap">
+            <div class="head center">
+                <div class="eyebrow" data-reveal>Stack</div>
+                <h2 class="display split" data-split>Built on open source</h2>
+            </div>
+        </div>
+        <div class="marquee" data-marquee>
+            <div class="track">
+                <div class="tp"><i style="background:#10b981"></i><b>Jina-CLIP-v2</b><span>embeddings</span></div>
+                <div class="tp"><i style="background:#3b82f6"></i><b>DuckDB</b><span>vector store</span></div>
+                <div class="tp"><i style="background:#a855f7"></i><b>FastAPI</b><span>backend</span></div>
+                <div class="tp"><i style="background:#f97316"></i><b>EasyOCR</b><span>text from images</span></div>
+                <div class="tp"><i style="background:#0ea5e9"></i><b>spaCy</b><span>entities</span></div>
+                <div class="tp"><i style="background:#e11d48"></i><b>PyMuPDF</b><span>pdf parsing</span></div>
+            </div>
+        </div>
+        <div class="marquee rev" data-marquee>
+            <div class="track">
+                <div class="tp"><i style="background:#10b981"></i><b>Three.js</b><span>3d graph</span></div>
+                <div class="tp"><i style="background:#06b6d4"></i><b>React 19</b><span>interface</span></div>
+                <div class="tp"><i style="background:#8b5cf6"></i><b>Vite</b><span>build</span></div>
+                <div class="tp"><i style="background:#38bdf8"></i><b>Tailwind CSS</b><span>styling</span></div>
+                <div class="tp"><i style="background:#64748b"></i><b>NetworkX</b><span>graph logic</span></div>
+                <div class="tp"><i style="background:#2563eb"></i><b>Docker</b><span>deployment</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── PRIVACY ── -->
+    <section id="privacy">
+        <div class="wrap">
+            <div class="shield" data-reveal="scale">
+                <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+                <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></svg>
+            </div>
+            <h2 class="display split" data-split>Your data never leaves your machine.</h2>
+            <p data-reveal style="--d:.2s">Every model runs locally — OCR, embeddings, entity extraction and search. No server, no account, no tracking. Just you and your files.</p>
+            <div class="chips" data-reveal style="--d:.3s"><span>0 API CALLS</span><span>0 CLOUD UPLOADS</span><span>0 ACCOUNTS</span></div>
+        </div>
+    </section>
+
+    <!-- ── CTA ── -->
+    <section id="cta">
+        <div class="wrap">
+            <div class="cta-card" data-reveal="scale">
+                <h2 class="display split" data-split>Ask your <span class="hl">files.</span></h2>
+                <p>Set up in about ten minutes. Runs on the computer you already have.</p>
+                <div class="hero-ctas">
+                    <a href="/app.html" class="btn btn-primary magnetic">Open NetVisSearch
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+                    <a href="https://github.com/MohammedAffan75/NetVisSearch---Multimodel-Search-Engine" target="_blank" rel="noreferrer" class="btn btn-ghost magnetic">View on GitHub</a>
+                </div>
+                <div class="cmd"><b>$</b> python -m backend.api <b>&amp;&amp;</b> npm run dev</div>
+            </div>
         </div>
     </section>
 
     <footer>
-        <div class="footer-logo display-font">NetVisSearch</div>
-        <p class="footer-subtitle">Set up in under 10 minutes. Runs on any of your device.</p>
-        <a href="https://github.com" class="btn-primary" style="display: inline-flex;">View on GitHub <svg width="20"
-                height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-            </svg></a>
+        <div class="wrap">
+            <a href="#top" class="logo"><span class="logo-dot"></span>NetVisSearch</a>
+            <span class="meta">Local semantic search · MIT license</span>
+            <a class="gh" href="https://github.com/MohammedAffan75/NetVisSearch---Multimodel-Search-Engine" target="_blank" rel="noreferrer">GitHub ↗</a>
+        </div>
     </footer>
 
     <script>
-        // --- NAV SCROLL EFFECT ---
-        window.addEventListener('scroll', () => {
-            const nav = document.getElementById('navbar');
-            if (window.scrollY > 60) nav.classList.add('scrolled');
-            else nav.classList.remove('scrolled');
+    (() => {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+        /* ── Split headlines into animated words ───────────────────────── */
+        $$('[data-split]').forEach(el => {
+            let i = 0;
+            const walk = (node) => {
+                [...node.childNodes].forEach(child => {
+                    if (child.nodeType === 3) {
+                        const frag = document.createDocumentFragment();
+                        child.textContent.split(/(\s+)/).forEach(part => {
+                            if (!part) return;
+                            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+                            const w = document.createElement('span'); w.className = 'w';
+                            const inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
+                            w.appendChild(inner); frag.appendChild(w);
+                        });
+                        child.replaceWith(frag);
+                    } else if (child.nodeType === 1 && !child.classList.contains('typewriter')) {
+                        walk(child);
+                    } else if (child.nodeType === 1) {
+                        // keep the typewriter as one animated "word"
+                        const w = document.createElement('span'); w.className = 'w';
+                        const inner = document.createElement('span'); inner.style.setProperty('--i', i++);
+                        child.replaceWith(w); inner.appendChild(child); w.appendChild(inner);
+                    }
+                });
+            };
+            walk(el);
         });
 
-        // --- MOBILE DRAWER TOGGLE ---
-        const navToggle = document.getElementById('nav-toggle');
-        const navDrawer = document.getElementById('nav-drawer');
-        const navOverlay = document.getElementById('nav-overlay');
-        const drawerLinks = document.querySelectorAll('.drawer-link');
-
-        function toggleDrawer() {
-            navToggle.classList.toggle('open');
-            navDrawer.classList.toggle('open');
-            navOverlay.classList.toggle('open');
-            if (navDrawer.classList.contains('open')) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = '';
-            }
-        }
-
-        if (navToggle) {
-            navToggle.addEventListener('click', toggleDrawer);
-            navOverlay.addEventListener('click', toggleDrawer);
-            drawerLinks.forEach(link => {
-                link.addEventListener('click', toggleDrawer);
+        /* ── Reveal on scroll ──────────────────────────────────────────── */
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
             });
-        }
+        }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+        $$('[data-reveal], [data-split], #constellation').forEach(el => io.observe(el));
+        // hero is above the fold: reveal right away
+        requestAnimationFrame(() => $$('#hero [data-reveal], #hero [data-split]').forEach(el => el.classList.add('in')));
 
-        // --- PARTICLE FIELD ---
-        const canvas = document.getElementById('hero-canvas');
-        const ctx = canvas.getContext('2d');
-        let particles = [];
-        let mouse = { x: null, y: null };
+        /* ── Nav: hide on scroll down, progress bar, active link ───────── */
+        const nav = $('#nav'), progress = $('#progress');
+        const heroInner = $('#hero-inner'), heroGlow = $('#hero-glow'), cue = $('#scroll-cue');
+        const consoleEl = $('#console');
+        let lastY = window.scrollY, ticking = false;
 
-        window.addEventListener('resize', resizeCanvas);
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        resizeCanvas();
+        const onScroll = () => {
+            const y = window.scrollY, vh = window.innerHeight;
+            const max = document.documentElement.scrollHeight - vh;
+            progress.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
 
-        window.addEventListener('mousemove', (e) => {
-            mouse.x = e.x;
-            mouse.y = e.y;
-        });
+            nav.classList.toggle('scrolled', y > 40);
+            if (!drawer.classList.contains('open')) nav.classList.toggle('hidden', y > lastY && y > 400);
+            lastY = y;
 
-        class Particle {
-            constructor() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.size = Math.random() * 1.5 + 1;
-                this.speedX = (Math.random() - 0.5) * 0.3;
-                this.speedY = (Math.random() - 0.5) * 0.3;
+            if (!reduce) {
+                // hero parallax: content drifts up and fades, glow sinks
+                const h = clamp(y / vh);
+                heroInner.style.transform = `translate3d(0, ${h * -90}px, 0) scale(${1 - h * .05})`;
+                heroInner.style.opacity = 1 - h * 1.15;
+                heroGlow.style.transform = `translate(-50%, calc(-50% + ${h * 160}px))`;
+                cue.style.opacity = 1 - clamp(y / 160);
+
+                // console tilts flat as it scrolls into view
+                const r = consoleEl.getBoundingClientRect();
+                const t = clamp((r.top - vh * 0.18) / (vh * 0.62));
+                consoleEl.style.setProperty('--tilt', t.toFixed(3));
             }
-            update() {
-                this.x += this.speedX;
-                this.y += this.speedY;
 
-                if (this.x > canvas.width) this.x = 0;
-                else if (this.x < 0) this.x = canvas.width;
-                if (this.y > canvas.height) this.y = 0;
-                else if (this.y < 0) this.y = canvas.height;
+            updateSteps(vh);
+            ticking = false;
+        };
+        window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+        window.addEventListener('resize', () => requestAnimationFrame(onScroll));
 
-                // Mouse Attractor
-                if (mouse.x && mouse.y) {
-                    let dx = mouse.x - this.x;
-                    let dy = mouse.y - this.y;
-                    let distance = Math.sqrt(dx * dx + dy * dy);
-                    if (distance < 180) {
-                        this.x += dx * 0.01;
-                        this.y += dy * 0.01;
+        const navLinks = $$('.nav-links a.link[href^="#"]');
+        const sectionIO = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (!e.isIntersecting) return;
+                navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+            });
+        }, { rootMargin: '-45% 0px -50% 0px' });
+        ['how', 'formats', 'features', 'stack'].forEach(id => sectionIO.observe(document.getElementById(id)));
+
+        /* ── Mobile drawer ─────────────────────────────────────────────── */
+        const toggle = $('#nav-toggle'), drawer = $('#drawer');
+        const setDrawer = (open) => {
+            drawer.classList.toggle('open', open);
+            toggle.classList.toggle('open', open);
+            toggle.setAttribute('aria-expanded', open);
+            drawer.setAttribute('aria-hidden', !open);
+            document.body.style.overflow = open ? 'hidden' : '';
+            if (open) nav.classList.remove('hidden');
+        };
+        toggle.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
+        $$('#drawer a').forEach(a => a.addEventListener('click', () => setDrawer(false)));
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
+
+        /* ── Typewriter ────────────────────────────────────────────────── */
+        const words = ['mean', 'show', 'say', 'contain'];
+        const tw = $('#typewriter');
+        if (!reduce) {
+            let wi = 0, ci = words[0].length, deleting = false;
+            const tick = () => {
+                const word = words[wi];
+                if (!deleting) {
+                    ci++;
+                    if (ci > word.length) { deleting = true; return setTimeout(tick, 2000); }
+                } else {
+                    ci--;
+                    if (ci === 0) { deleting = false; wi = (wi + 1) % words.length; return setTimeout(tick, 280); }
+                }
+                tw.textContent = words[wi].slice(0, ci);
+                setTimeout(tick, deleting ? 55 : 95);
+            };
+            setTimeout(() => { deleting = true; tick(); }, 2600);
+        }
+
+        /* ── Hero network canvas ───────────────────────────────────────── */
+        const canvas = $('#hero-canvas'), ctx = canvas.getContext('2d');
+        const typeColors = ['13,148,136', '13,148,136', '13,148,136', '225,29,72', '37,99,235', '217,119,6'];
+        let W = 0, H = 0, dpr = 1, pts = [], mouse = { x: -9999, y: -9999 }, heroVisible = true;
+        const resize = () => {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = canvas.clientWidth; H = canvas.clientHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const n = W < 768 ? 46 : 110;
+            pts = Array.from({ length: n }, () => ({
+                x: Math.random() * W, y: Math.random() * H,
+                vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28,
+                r: Math.random() * 1.6 + .8, c: typeColors[Math.floor(Math.random() * typeColors.length)],
+            }));
+        };
+        resize();
+        window.addEventListener('resize', resize);
+        window.addEventListener('pointermove', (e) => {
+            const r = canvas.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+        }, { passive: true });
+        new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(canvas);
+        const draw = () => {
+            if (heroVisible) {
+                ctx.clearRect(0, 0, W, H);
+                for (let i = 0; i < pts.length; i++) {
+                    const p = pts[i];
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0 || p.x > W) p.vx *= -1;
+                    if (p.y < 0 || p.y > H) p.vy *= -1;
+                    const mdx = mouse.x - p.x, mdy = mouse.y - p.y, md = Math.hypot(mdx, mdy);
+                    if (md < 170) { p.x += mdx * .006; p.y += mdy * .006; }
+                    for (let j = i + 1; j < pts.length; j++) {
+                        const q = pts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+                        if (d < 130) {
+                            ctx.strokeStyle = `rgba(13,148,136,${.13 * (1 - d / 130)})`;
+                            ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+                        }
                     }
+                    if (md < 170) {
+                        ctx.strokeStyle = `rgba(13,148,136,${.25 * (1 - md / 170)})`;
+                        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+                    }
+                    ctx.fillStyle = `rgba(${p.c},.55)`;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
                 }
             }
-            draw() {
-                ctx.fillStyle = 'rgba(13, 148, 136, 0.4)';
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
+            if (!reduce) requestAnimationFrame(draw);
+        };
+        draw();
 
-        function initParticles() {
-            particles = [];
-            const count = window.innerWidth < 768 ? 40 : 120;
-            for (let i = 0; i < count; i++) {
-                particles.push(new Particle());
-            }
-        }
-        initParticles();
-
-        function animate() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < particles.length; i++) {
-                particles[i].update();
-                particles[i].draw();
-
-                for (let j = i; j < particles.length; j++) {
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-
-                    if (distance < 140) {
-                        ctx.strokeStyle = `rgba(13, 148, 136, ${0.1 * (1 - distance / 140)})`;
-                        ctx.lineWidth = 0.5;
-                        ctx.beginPath();
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.stroke();
-                    }
-                }
-            }
-            requestAnimationFrame(animate);
-        }
-        animate();
-
-        // --- TYPEWRITER EFFECT ---
-        const words = ["mean.", "contain.", "show.", "remember.", "connect."];
-        let wordIndex = 0;
-        let charIndex = 0;
-        let isDeleting = false;
-        const typewriterSpan = document.getElementById('typewriter');
-
-        function type() {
-            const currentWord = words[wordIndex];
-            if (isDeleting) {
-                typewriterSpan.textContent = currentWord.substring(0, charIndex - 1);
-                charIndex--;
-            } else {
-                typewriterSpan.textContent = currentWord.substring(0, charIndex + 1);
-                charIndex++;
-            }
-
-            let typeSpeed = isDeleting ? 50 : 150;
-
-            if (!isDeleting && charIndex === currentWord.length) {
-                typeSpeed = 2000;
-                isDeleting = true;
-            } else if (isDeleting && charIndex === 0) {
-                isDeleting = false;
-                wordIndex = (wordIndex + 1) % words.length;
-                typeSpeed = 500;
-            }
-
-            setTimeout(type, typeSpeed);
-        }
-        type();
-
-        // --- SCROLL REVEAL ---
-        const observerOptions = {
-            threshold: 0.15
+        /* ── Console mock: typed queries + ranked results + graph ──────── */
+        const DOCS = {
+            a: { n: 'quarterly sales.csv', t: 'CSV', c: 'var(--t-csv)' },
+            b: { n: 'irrigation proposal.docx', t: 'DOC', c: 'var(--t-docx)' },
+            c: { n: 'bp report.pdf', t: 'PDF', c: 'var(--t-pdf)' },
+            d: { n: 'train ticket.png', t: 'IMG', c: 'var(--t-image)' },
+            e: { n: 'discharge summary.pdf', t: 'PDF', c: 'var(--t-pdf)' },
+            f: { n: 'beach sunset.jpg', t: 'IMG', c: 'var(--t-image)' },
+        };
+        const QUERIES = [
+            { q: 'sales figures by region', r: [['a', 9], ['b', 4], ['d', 2]] },
+            { q: 'blood pressure report', r: [['c', 9], ['e', 7], ['b', 2]] },
+            { q: 'trip to Mysuru by train', r: [['d', 8], ['f', 5], ['a', 2]] },
+        ];
+        const results = $('#c-results'), qEl = $('#c-query');
+        const renderResults = (list) => {
+            results.innerHTML = list.map(([k, s], i) => {
+                const d = DOCS[k];
+                const bars = Array.from({ length: 10 }, (_, b) => `<span style="height:${35 + b * 6.5}%;${b < s ? 'background:#0d9488' : ''}"></span>`).join('');
+                return `<div class="c-row ${i === 0 ? 'top' : ''}" style="--c:${d.c}">
+                    <div class="c-thumb"><div class="lines"><span></span><span style="width:70%"></span><span></span><span style="width:50%"></span></div></div>
+                    <div class="c-meta"><div class="t">● ${d.t}</div><div class="n">${d.n}</div><div class="s"></div></div>
+                    <div class="c-signal">${bars}</div></div>`;
+            }).join('');
         };
 
-        const revealObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('reveal');
-                }
+        // graph mock
+        const G_NODES = [
+            ['a', 300, 205, 'var(--t-csv)'], ['b', 400, 130, 'var(--t-docx)'], ['c', 205, 120, 'var(--t-pdf)'],
+            ['d', 330, 300, 'var(--t-image)'], ['e', 150, 230, 'var(--t-pdf)'], ['f', 470, 280, 'var(--t-image)'],
+            ['g', 520, 170, 'var(--t-image)'], ['h', 100, 320, 'var(--t-image)'], ['i', 240, 330, 'var(--t-csv)'],
+        ];
+        const G_LINKS = [['a', 'b'], ['a', 'c'], ['a', 'd'], ['b', 'c'], ['c', 'e'], ['d', 'f'], ['b', 'g'], ['e', 'h'], ['d', 'i'], ['a', 'i'], ['f', 'g']];
+        const gsvg = $('#c-graph-svg');
+        const pos = Object.fromEntries(G_NODES.map(([k, x, y]) => [k, [x, y]]));
+        gsvg.innerHTML =
+            G_LINKS.map(([s, t]) => `<line class="cg-link" data-s="${s}" data-t="${t}" x1="${pos[s][0]}" y1="${pos[s][1]}" x2="${pos[t][0]}" y2="${pos[t][1]}" stroke="#475569" stroke-opacity=".6" stroke-width="1.4"/>`).join('') +
+            G_NODES.map(([k, x, y, c]) => `<circle class="cg-node" data-k="${k}" cx="${x}" cy="${y}" r="8" fill="${c}" style="--c:${c}"/>`).join('');
+        const lightGraph = (keys) => {
+            const set = new Set(keys);
+            $$('.cg-node', gsvg).forEach(n => {
+                const on = set.has(n.dataset.k);
+                n.setAttribute('fill', on ? n.style.getPropertyValue('--c') : '#334155');
+                n.setAttribute('r', on ? 12 : 7);
             });
-        }, observerOptions);
+            $$('.cg-link', gsvg).forEach(l => {
+                const on = set.has(l.dataset.s) || set.has(l.dataset.t);
+                l.setAttribute('stroke', on ? '#5eead4' : '#475569');
+                l.setAttribute('stroke-opacity', on ? '.9' : '.35');
+            });
+        };
 
-        document.querySelectorAll('.reveal-item, .step-card, .feature-card, .pill').forEach((el, index) => {
-            el.style.transitionDelay = `${(index % 3) * 0.15}s`;
-            revealObserver.observe(el);
+        let qi = 0, consoleVisible = false, running = false;
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+        const runQuery = async () => {
+            if (running) return; running = true;
+            while (true) {
+                if (!consoleVisible) { await sleep(400); continue; }
+                const { q, r } = QUERIES[qi];
+                qEl.textContent = '';
+                $$('.c-row', results).forEach(row => row.classList.add('dim'));
+                for (let i = 1; i <= q.length; i++) { qEl.textContent = q.slice(0, i); await sleep(reduce ? 0 : 55); }
+                await sleep(350);
+                renderResults(r);
+                lightGraph(r.map(x => x[0]));
+                await sleep(3200);
+                qi = (qi + 1) % QUERIES.length;
+            }
+        };
+        renderResults(QUERIES[0].r); lightGraph(QUERIES[0].r.map(x => x[0])); qEl.textContent = QUERIES[0].q;
+        new IntersectionObserver(([e]) => { consoleVisible = e.isIntersecting; if (consoleVisible && !reduce) runQuery(); }, { threshold: .35 }).observe(consoleEl);
+
+        /* ── How it works: sticky stage driven by scroll ───────────────── */
+        const steps = $$('.step'), scenes = $$('.scene', $('#stage')), railBars = $$('.stage-rail span'), stageNum = $('#stage-num');
+        const bars = $('#bars');
+        bars.innerHTML = Array.from({ length: 32 }, () => '<span></span>').join('');
+        const shuffleBars = () => $$('span', bars).forEach(b => { b.style.height = `${12 + Math.random() * 88}%`; });
+        let activeStep = 0, barTimer = null;
+        const setStep = (i) => {
+            if (i === activeStep) return;
+            activeStep = i;
+            scenes.forEach((s, k) => s.classList.toggle('on', k === i));
+            steps.forEach((s, k) => s.classList.toggle('on', k === i));
+            stageNum.textContent = String(i + 1).padStart(2, '0');
+            clearInterval(barTimer);
+            if (i === 1 && !reduce) { shuffleBars(); barTimer = setInterval(shuffleBars, 1100); }
+        };
+        steps[0].classList.add('on');
+        function updateSteps(vh) {
+            let current = 0;
+            steps.forEach((s, k) => {
+                const r = s.getBoundingClientRect();
+                const p = clamp((vh * 0.6 - r.top) / r.height);
+                railBars[k].style.setProperty('--p', p.toFixed(3));
+                if (r.top < vh * 0.55) current = k;
+            });
+            setStep(current);
+        }
+
+        // mobile: clone each scene under its step and animate when visible
+        $$('[data-mobile-scene]').forEach(slot => {
+            const src = scenes[+slot.dataset.mobileScene];
+            const clone = src.cloneNode(true);
+            clone.classList.remove('on');
+            if (clone.querySelector('#bars')) clone.querySelector('#bars').removeAttribute('id');
+            slot.appendChild(clone);
+            new IntersectionObserver(([e]) => {
+                clone.classList.toggle('on', e.isIntersecting);
+                const b = clone.querySelector('.bars');
+                if (b && e.isIntersecting) {
+                    if (!b.children.length) b.innerHTML = Array.from({ length: 24 }, () => '<span></span>').join('');
+                    $$('span', b).forEach(s => { s.style.height = `${12 + Math.random() * 88}%`; });
+                }
+            }, { threshold: .4 }).observe(slot);
         });
 
-        // --- SVG NETWORK VIZ ---
-        const nodesData = [
-            { id: 1, x: 200, y: 100, label: "report_2024.pdf" },
-            { id: 2, x: 400, y: 150, label: "photo_paris.jpg" },
-            { id: 3, x: 150, y: 300, label: "invoice_q3.pdf" },
-            { id: 4, x: 600, y: 100, label: "notes_ai.txt" },
-            { id: 5, x: 800, y: 250, label: "medical_v1.pdf" },
-            { id: 6, x: 450, y: 320, label: "vacation_01.png" },
-            { id: 7, x: 700, y: 350, label: "client_log.csv" },
-            { id: 8, x: 500, y: 50, label: "sketch_final.png" }
-        ];
-
-        const linksData = [
-            [1, 2], [2, 4], [4, 5], [5, 7], [3, 6], [2, 6], [1, 8]
-        ];
-
-        function drawNetwork() {
-            const networkSvg = document.getElementById('network-svg');
-            const svgLinks = document.getElementById('svg-links');
-            const svgNodes = document.getElementById('svg-nodes');
-            if (!networkSvg || !svgLinks || !svgNodes) return;
-
-            const containerWidth = networkSvg.clientWidth || window.innerWidth;
-            networkSvg.setAttribute('viewBox', `0 0 ${containerWidth} 400`);
-
-            svgLinks.innerHTML = '';
-            svgNodes.innerHTML = '';
-
-            const margin = 60;
-            const minX = 150;
-            const maxX = 800;
-            const rangeX = maxX - minX;
-
-            const getX = (x) => {
-                const netWidth = Math.min(650, containerWidth - 120);
-                const offsetX = (containerWidth - netWidth) / 2;
-                return offsetX + ((x - minX) / rangeX) * netWidth;
-            };
-
-            const getY = (y) => y;
-
-            const mappedNodes = nodesData.map(node => ({
-                ...node,
-                mx: getX(node.x),
-                my: getY(node.y)
-            }));
-
-            linksData.forEach(([s, t]) => {
-                const sNode = mappedNodes.find(n => n.id === s);
-                const tNode = mappedNodes.find(n => n.id === t);
-                if (!sNode || !tNode) return;
-
-                const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                const d = `M ${sNode.mx} ${sNode.my} L ${tNode.mx} ${tNode.my}`;
-                line.setAttribute("d", d);
-                line.setAttribute("stroke", "var(--border)");
-                line.setAttribute("stroke-width", "1");
-                svgLinks.appendChild(line);
-
-                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-                circle.setAttribute("r", "2");
-                circle.setAttribute("class", "link-particle");
-
-                const animateMotion = document.createElementNS("http://www.w3.org/2000/svg", "animateMotion");
-                animateMotion.setAttribute("dur", `${Math.random() * 3 + 2}s`);
-                animateMotion.setAttribute("repeatCount", "indefinite");
-                animateMotion.setAttribute("path", d);
-
-                circle.appendChild(animateMotion);
-                svgLinks.appendChild(circle);
+        /* ── Counters ──────────────────────────────────────────────────── */
+        const countIO = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (!e.isIntersecting) return;
+                countIO.unobserve(e.target);
+                const el = e.target, target = +el.dataset.count, dur = 1600, t0 = performance.now();
+                if (reduce || target === 0) { el.textContent = target; return; }
+                const step = (t) => {
+                    const k = clamp((t - t0) / dur), eased = 1 - Math.pow(1 - k, 4);
+                    el.textContent = Math.round(target * eased);
+                    if (k < 1) requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
             });
+        }, { threshold: .6 });
+        $$('[data-count]').forEach(el => countIO.observe(el));
 
-            mappedNodes.forEach((node, i) => {
-                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-                g.setAttribute("class", "node-pulse");
-                g.style.animationDelay = `${i * 0.4}s`;
-
-                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-                circle.setAttribute("cx", node.mx);
-                circle.setAttribute("cy", node.my);
-                circle.setAttribute("r", "12");
-                circle.setAttribute("fill", "var(--bg-surface)");
-                circle.setAttribute("stroke", "var(--teal)");
-                circle.setAttribute("stroke-width", "2");
-                circle.setAttribute("filter", "url(#glow)");
-
-                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-                text.setAttribute("x", node.mx);
-                text.setAttribute("y", node.my + 30);
-                text.setAttribute("text-anchor", "middle");
-                text.setAttribute("fill", "var(--muted)");
-                text.setAttribute("font-size", "10");
-                text.setAttribute("class", "mono");
-                text.textContent = node.label;
-
-                g.appendChild(circle);
-                g.appendChild(text);
-                svgNodes.appendChild(g);
+        /* ── Spotlight cards + magnetic buttons ────────────────────────── */
+        $$('.feat').forEach(card => card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }));
+        if (!reduce && window.matchMedia('(hover: hover)').matches) {
+            $$('.magnetic').forEach(btn => {
+                btn.style.transition += ', transform .5s cubic-bezier(.23,1,.32,1)';
+                btn.addEventListener('pointermove', (e) => {
+                    const r = btn.getBoundingClientRect();
+                    const x = (e.clientX - r.left - r.width / 2) * .22, y = (e.clientY - r.top - r.height / 2) * .3;
+                    btn.style.transform = `translate(${x}px, ${y}px)`;
+                });
+                btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
             });
         }
 
-        drawNetwork();
-        window.addEventListener('resize', drawNetwork);
+        /* ── Constellation band ────────────────────────────────────────── */
+        const C_NODES = [
+            { id: 1, x: 140, y: 120, l: 'report_2024.pdf', c: '#e11d48' }, { id: 2, x: 330, y: 70, l: 'photo_paris.jpg', c: '#0d9488' },
+            { id: 3, x: 250, y: 300, l: 'invoice_q3.pdf', c: '#e11d48' }, { id: 4, x: 500, y: 210, l: 'meeting_notes.docx', c: '#2563eb', hub: true },
+            { id: 5, x: 720, y: 110, l: 'budget_2026.csv', c: '#d97706' }, { id: 6, x: 640, y: 360, l: 'whiteboard.png', c: '#0d9488' },
+            { id: 7, x: 870, y: 260, l: 'team_roster.csv', c: '#d97706' }, { id: 8, x: 420, y: 400, l: 'receipt_scan.jpg', c: '#0d9488' },
+            { id: 9, x: 860, y: 60, l: 'proposal.docx', c: '#2563eb' }, { id: 10, x: 90, y: 360, l: 'id_card.png', c: '#0d9488' },
+        ];
+        const C_LINKS = [[1, 2], [1, 3], [2, 4], [3, 4], [4, 5], [4, 6], [5, 7], [6, 7], [3, 8], [8, 6], [5, 9], [1, 10], [3, 10], [4, 8]];
+        const csvg = $('#const-svg'), byId = Object.fromEntries(C_NODES.map(n => [n.id, n]));
+        csvg.innerHTML =
+            C_LINKS.map(([a, b], i) => {
+                const p = byId[a], q = byId[b], len = Math.hypot(p.x - q.x, p.y - q.y).toFixed(0);
+                return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" style="--len:${len};--dl:${(.3 + i * .07).toFixed(2)}s" data-a="${a}" data-b="${b}"/>`;
+            }).join('') +
+            C_NODES.map((n, i) => `<g class="cn" data-id="${n.id}" style="cursor:pointer">
+                ${n.hub ? `<circle class="halo" cx="${n.x}" cy="${n.y}" r="12" fill="none" stroke="${n.c}" stroke-width="1.5"/>` : ''}
+                <circle class="nd" cx="${n.x}" cy="${n.y}" r="${n.hub ? 12 : 8}" fill="${n.c}" style="--dl:${(i * .06).toFixed(2)}s;filter:drop-shadow(0 0 8px ${n.c})"/>
+                <text x="${n.x}" y="${n.y + (n.y > 380 ? -20 : 28)}" text-anchor="middle" style="--dl:${(1 + i * .05).toFixed(2)}s">${n.l}</text></g>`).join('');
+        $$('.cn', csvg).forEach(g => {
+            const id = +g.dataset.id;
+            g.addEventListener('pointerenter', () => {
+                $$('line', csvg).forEach(l => {
+                    const on = +l.dataset.a === id || +l.dataset.b === id;
+                    l.style.strokeOpacity = on ? '1' : '.12';
+                    l.style.strokeWidth = on ? '2' : '1.2';
+                });
+            });
+            g.addEventListener('pointerleave', () => $$('line', csvg).forEach(l => { l.style.strokeOpacity = ''; l.style.strokeWidth = ''; }));
+        });
+        // pointer parallax on the constellation
+        const constSec = $('#constellation');
+        if (!reduce) constSec.addEventListener('pointermove', (e) => {
+            const r = constSec.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+            csvg.style.transform = `translate(${x * -18}px, ${y * -12}px)`;
+            csvg.style.transition = 'transform .6s cubic-bezier(.23,1,.32,1)';
+        });
+
+        /* ── Marquee: duplicate tracks for a seamless loop ─────────────── */
+        $$('[data-marquee]').forEach(m => {
+            const t = $('.track', m);
+            m.appendChild(t.cloneNode(true)).setAttribute('aria-hidden', 'true');
+        });
+
+        onScroll();
+    })();
     </script>
 </body>
 

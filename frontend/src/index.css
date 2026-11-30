@@ -1,1 +1,112 @@
 @import "tailwindcss";
+
+/* ── NetVisSearch design tokens (shared DNA with the landing page) ───────── */
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Syne", "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-mute: #64748b;
+  --color-faint: #94a3b8;
+  --color-line: #e2e8f0;
+  --color-paper: #f8fafc;
+  --color-night: #0b1220;
+  --color-night-2: #111a2e;
+
+  --color-signal: #0d9488;       /* brand teal */
+  --color-signal-bright: #2dd4bf;
+
+  /* one signal colour per document type, used everywhere */
+  --color-t-image: #0d9488;
+  --color-t-pdf: #e11d48;
+  --color-t-docx: #2563eb;
+  --color-t-csv: #d97706;
+
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* graph-paper dot field behind the console */
+.dot-field {
+  background-image: radial-gradient(circle at 1px 1px, rgb(15 23 42 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+.dot-field-night {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(148 163 184 / 0.10) 1px, transparent 0),
+    radial-gradient(1200px 500px at 70% -10%, rgb(45 212 191 / 0.10), transparent 60%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: -0.02em; font-weight: 800; }
+
+/* query-term highlight inside snippets */
+mark.hit { background: linear-gradient(transparent 55%, rgb(45 212 191 / 0.35) 55%); color: inherit; padding: 0 1px; border-radius: 2px; }
+
+/* thin, quiet scrollbars */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+@keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .45; transform: scale(1.35);} }
+.pulse-dot { animation: pulse-dot 2s infinite; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none;} }
+.rise { animation: rise .45s var(--ease-out-quint) both; }
+
+@keyframes slide-in { from { transform: translateX(100%);} to { transform: none;} }
+.slide-in { animation: slide-in .35s var(--ease-out-quint) both; }
+
+@keyframes fade-in { from { opacity: 0;} to { opacity: 1;} }
+.fade-in { animation: fade-in .2s ease-out both; }
+
+@keyframes scan { 0% { transform: translateX(-100%);} 100% { transform: translateX(250%);} }
+.scan-bar { animation: scan 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot, .rise, .slide-in, .fade-in, .scan-bar { animation: none !important; }
+}
+
+/* CSV preview table */
+.sheet th { position: sticky; top: 0; z-index: 1; }
+
+/* ── Dark mode: re-point the colour tokens (toggle adds .dark to <html>) ── */
+html.dark {
+  color-scheme: dark;
+  --color-paper: #0b1220;
+  --color-white: #111a2e;          /* cards / surfaces */
+  --color-ink: #e2e8f0;
+  --color-ink-soft: #cbd5e1;
+  --color-mute: #94a3b8;
+  --color-faint: #64748b;
+  --color-line: #1f2a40;
+  --color-slate-50: #131d33;
+  --color-slate-100: #1a2540;
+  --color-slate-200: #24304a;
+  --color-slate-300: #334155;
+  --color-teal-50: rgb(45 212 191 / 0.10);
+  --color-teal-200: rgb(45 212 191 / 0.30);
+  --color-rose-50: rgb(244 63 94 / 0.10);
+  --color-rose-200: rgb(244 63 94 / 0.30);
+  --color-amber-50: rgb(245 158 11 / 0.10);
+  --color-amber-100: rgb(245 158 11 / 0.16);
+  --color-amber-200: rgb(245 158 11 / 0.30);
+  --color-signal: #2dd4bf;
+}
+html.dark .dot-field { background-image: radial-gradient(circle at 1px 1px, rgb(148 163 184 / 0.10) 1px, transparent 0); }
+html.dark .scroll-thin { scrollbar-color: #334155 transparent; }
+html.dark mark.hit { background: linear-gradient(transparent 55%, rgb(45 212 191 / 0.30) 55%); }
+
+/* The graph is always a night panel: keep its own light-on-dark tokens in both themes */
+.graph-panel { --color-white: #ffffff; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; }
+html.dark .graph-panel {
+  background-color: #101b31;
+  box-shadow: 0 0 0 1px rgb(148 163 184 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 60px -30px #000;
+}
+/* side panel card (recent files / results) */
+.panel { background: var(--color-white); border: 1px solid var(--color-line); border-radius: 1.5rem; }
+html.dark .panel { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); }

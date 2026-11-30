@@ -10,13 +10,10 @@
 # Run locally:
 #   docker run -p 80:80 netvis-frontend:latest
 #
-# NOTE: The frontend source is not scaffolded yet.
-#       This Dockerfile is the cloud-ready template — fill in once
-#       `frontend/` is initialised with `npm create vite@latest`.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: build ────────────────────────────────────────────────────────────
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
@@ -26,7 +23,13 @@ WORKDIR /app
 # Copy package manifests first for cached installs
 COPY frontend/package.json frontend/package-lock.json* ./
 
-RUN npm ci --prefer-offline
+# Configure robust network fetch retries to handle connection resets (ECONNRESET) in Docker
+RUN npm config set fetch-retries 5 \
+    && npm config set fetch-retry-mintimeout 20000 \
+    && npm config set fetch-retry-maxtimeout 120000
+
+# Install dependencies using standard install which retries network drop errors better than npm ci
+RUN npm install --prefer-offline --no-audit --no-fund
 
 # Copy the rest of the frontend source
 COPY frontend/ .
@@ -56,6 +59,9 @@ RUN printf 'server {\n\
         proxy_pass http://backend:8000/;\n\
         proxy_set_header Host $host;\n\
         proxy_set_header X-Real-IP $remote_addr;\n\
+        client_max_body_size 60m;\n\
+        proxy_read_timeout 600s;\n\
+        proxy_send_timeout 600s;\n\
     }\n\
 \n\
     # SPA fallback — all unknown paths return index.html\n\

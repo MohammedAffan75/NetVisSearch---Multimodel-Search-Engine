@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   backend:
     build:
@@ -9,16 +7,28 @@ services:
       - "${APP_PORT:-8000}:8000"
     env_file:
       - .env
+    environment:
+      # Inside the container: listen on all interfaces, keep the DB inside the
+      # mounted ./data folder (a bind-mounted single .duckdb file breaks DuckDB's
+      # WAL and becomes a directory if it doesn't exist yet on the host).
+      APP_HOST: 0.0.0.0
+      APP_RELOAD: "false"
+      DUCKDB_PATH: /app/data/netvis.duckdb
+      LOCAL_UPLOAD_DIR: /app/data/uploads
+      HF_CACHE_DIR: /app/model_cache
     volumes:
       - ./data:/app/data
       - ./model_cache:/app/model_cache
-      - ./netvis.duckdb:/app/netvis.duckdb
+    restart: unless-stopped
 
   frontend:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_URL: /api
     ports:
       - "80:80"
     depends_on:
       - backend
+    restart: unless-stopped
